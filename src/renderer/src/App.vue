@@ -432,11 +432,7 @@ onUnmounted(() => {
       <aside class="sidebar">
         <div class="sidebar__header">
           <div class="brand">
-            <svg class="brand__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2.5 20 9l-8 12.5L4 9l8-6.5Z" />
-              <path d="M4 9h16" />
-              <path d="m12 2.5-3 6.5 3 12.5 3-12.5-3-6.5Z" />
-            </svg>
+            <img class="brand__icon" src="./assets/icon.svg" alt="" />
             <div class="brand__text">
               <div class="brand__name">Cloudsidian</div>
               <div class="brand__subtitle">本地 Markdown 笔记</div>
@@ -762,13 +758,10 @@ onUnmounted(() => {
 
 .brand__icon {
   flex: none;
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: #a882ff;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
 }
 
 .brand__name {

@@ -79,7 +79,7 @@ async function createWindow(): Promise<void> {
     show: false,
     backgroundColor: '#1e1e1e',
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false

@@ -646,7 +646,7 @@
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.8 · 更名为 Cloudsidian
+          v0.9 · 新应用图标
           <strong style="margin-top: 8px">最后更新</strong>
           2026-12-18
         </div>
@@ -675,7 +675,7 @@
           </p>
           <div class="grid-3">
             <div class="stat stat--green">
-              <span class="stat__num">12</span>
+              <span class="stat__num">13</span>
               <span class="stat__label">已完成功能块</span>
             </div>
             <div class="stat stat--blue">
@@ -915,6 +915,19 @@
               </p>
               <p class="files">涉及：App.vue · components/FileTreeNode.vue · assets/main.css</p>
             </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>Cloudsidian 品牌图标</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                在项目外的草稿区（<code>Cloudsidian-icon-lab</code>）设计并定稿「黑曜线云」方案：暗色黑曜石切面底 + 发光描边云朵 + 云心小菱形晶体与星芒，呼应「云」与 Obsidian。
+                定稿 SVG 入库（<code>build/icon.svg</code>），并用 Chromium 无头渲染 1024 透明 PNG 后经 Pillow 导出 <code>build/icon.png</code>、<code>resources/icon.png</code>（512×512）、<code>build/icon.ico</code>（含 16/32/48/64/128/256 多尺寸）与 <code>build/icon.icns</code>（含 16～1024 多分辨率）；主进程在 Windows / Linux 开发与运行时均传入窗口图标；侧边栏品牌图标同步替换为新图标的 SVG 版本，README 顶部加入图标展示。
+              </p>
+              <p class="files">涉及：build/icon.svg · build/icon.png · build/icon.ico · build/icon.icns · resources/icon.png · src/renderer/src/assets/icon.svg · src/main/index.ts · src/renderer/src/App.vue · README.md</p>
+            </li>
           </ol>
         </section>
 
@@ -931,10 +944,10 @@
               <li class="todo">
                 <div class="todo__top">
                   <span class="pill pill--mid">中</span>
-                  <h4>应用图标与菜单栏</h4>
+                  <h4>应用菜单栏</h4>
                 </div>
                 <p>
-                  替换默认 Electron 图标；添加应用菜单（文件 / 编辑 / 视图），接入新建、保存、刷新等常用操作。
+                  添加显示出来的应用菜单（文件 / 编辑 / 视图 / 帮助），接入打开文件夹、新建笔记、保存、设置、刷新等常用操作与快捷键。
                 </p>
               </li>
               <li class="todo">
@@ -1199,7 +1212,7 @@
             </li>
             <li>
               <h4>阶段四：体验打磨（进行中）</h4>
-              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨已完成；剩余：应用图标与菜单栏；主题、侧栏宽度、多标签页、全文搜索。</p>
+              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标已完成；剩余：应用菜单栏；主题、侧栏宽度、多标签页、全文搜索。</p>
             </li>
             <li>
               <h4>阶段五：进阶与发布</h4>
@@ -1228,7 +1241,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>Cloudsidian · 开发需求文档 · v0.8</span>
+          <span>Cloudsidian · 开发需求文档 · v0.9</span>
           <span>最后更新：2026-12-18</span>
         </footer>
       </main>

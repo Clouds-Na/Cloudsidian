@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Cloudsidian 图标方案 C：黑曜线云">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d1830" />
+      <stop offset="0.55" stop-color="#151124" />
+      <stop offset="1" stop-color="#0c0a14" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d4c6ff" stop-opacity="0.5" />
+      <stop offset="0.45" stop-color="#8f7bff" stop-opacity="0.1" />
+      <stop offset="1" stop-color="#05040a" stop-opacity="0.7" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0" stop-color="#8f7bff" stop-opacity="0.32" />
+      <stop offset="0.6" stop-color="#6c5ce7" stop-opacity="0.08" />
+      <stop offset="1" stop-color="#6c5ce7" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1eaff" />
+      <stop offset="0.5" stop-color="#c2adff" />
+      <stop offset="1" stop-color="#8f7bff" />
+    </linearGradient>
+    <clipPath id="tile">
+      <rect width="1024" height="1024" rx="224" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#bg)" />
+    <path d="M0 0 H1024 V340 L760 210 L420 420 L0 240 Z" fill="#241c3f" opacity="0.55" />
+    <path d="M0 240 L420 420 L512 1024 H0 Z" fill="#1c1632" opacity="0.7" />
+    <path d="M1024 340 V1024 H620 L512 590 L800 420 Z" fill="#120f1f" opacity="0.85" />
+    <path d="M420 420 L760 210 L800 420 L512 590 Z" fill="#2b2252" opacity="0.5" />
+    <rect width="1024" height="1024" fill="url(#glow)" />
+  </g>
+  <rect x="4" y="4" width="1016" height="1016" rx="220" fill="none" stroke="url(#rim)" stroke-width="6" />
+
+  <path
+    d="M752 292 Q758 316 782 322 Q758 328 752 352 Q746 328 722 322 Q746 316 752 292 Z"
+    fill="#e3d9ff"
+    opacity="0.9"
+  />
+  <circle cx="286" cy="330" r="5" fill="#cfc2ff" opacity="0.5" />
+  <circle cx="770" cy="470" r="4" fill="#cfc2ff" opacity="0.4" />
+
+  <g transform="translate(512 512) scale(0.84) translate(-512 -498)">
+    <path
+      d="M 324 664 C 264 664 222 620 222 566 C 222 512 262 470 314 466 C 332 388 400 332 480 332 C 562 332 628 388 646 464 C 656 460 668 458 680 458 C 748 458 802 512 802 578 C 802 628 766 664 718 664 Z"
+      fill="#a882ff"
+      fill-opacity="0.08"
+      stroke="url(#lineGrad)"
+      stroke-width="44"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <g>
+    <polygon points="512,452 554,502 512,518 470,502" fill="#e6dcff" />
+    <polygon points="470,502 512,518 512,568" fill="#9b86ff" />
+    <polygon points="554,502 512,518 512,568" fill="#6c5ce7" />
+  </g>
+</svg>

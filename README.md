@@ -1,5 +1,7 @@
 # Cloudsidian
 
+<p align="center"><img src="build/icon.png" width="120" alt="Cloudsidian 图标" /></p>
+
 一个仿 Obsidian 风格的本地 Markdown 笔记桌面应用，基于 **Electron + Vue 3 + TypeScript** 构建。
 
 > 应用显示名与产品名均为 **Cloudsidian**（`package.json` 的 `productName`），GitHub 仓库同名。
