@@ -31,7 +31,7 @@
 
 ## 下载安装（Windows）
 
-前往 [Releases](https://github.com/Clouds-Na/Cloudsidian/releases) 下载安装包 `cloudsidian-1.0.0-setup.exe`，双击运行**引导式安装程序**：
+前往 [Releases](https://github.com/Clouds-Na/Cloudsidian/releases) 下载最新安装包（当前公开版本为 `cloudsidian-1.0.0-setup.exe`），双击运行**引导式安装程序**：
 
 - 可选择安装范围（仅当前用户 / 所有用户）与安装位置；
 - 可勾选是否创建桌面快捷方式、开始菜单快捷方式、开机自动启动；
@@ -90,7 +90,7 @@ src/
 
 ## 版本
 
-当前版本：**v1.0.0**
+当前版本：**v1.1.0**（最新公开安装包为 v1.0.0）
 
 ## 开发过程
 
