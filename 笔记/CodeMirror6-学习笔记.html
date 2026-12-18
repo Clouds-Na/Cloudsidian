@@ -584,6 +584,7 @@
           <li><a href="#lesson-2">第 2 课：三大角色</a></li>
           <li><a href="#lesson-3">第 3 课：扩展与边界</a></li>
           <li><a href="#lesson-4">第 4 课：白话三步</a></li>
+          <li><a href="#lesson-5">第 5 课：npm 包与引入</a></li>
           <li><a href="#mapping">元素对号入座</a></li>
           <li><a href="#progress">进度与待办</a></li>
           <li><a href="#glossary">术语小词典</a></li>
@@ -895,6 +896,116 @@ EditorView.updateListener.of((update) =&gt; {
           </div>
         </section>
 
+        <!-- 第 5 课 -->
+        <section id="lesson-5">
+          <h2 class="section-title">第 5 课：它是一组 npm 包，怎么装、怎么引入</h2>
+          <div class="callout callout--green">
+            <p>
+              <strong>一句话：</strong>CodeMirror 6 不是单个 npm 包，而是发布在 npm 上的一<strong>组</strong> npm 包（核心包 + 可选语言包等）；先用 <code>npm install</code> 装进项目，再在渲染进程的 Vue 代码里 <code>import</code> 引入，最后把它挂到一个 <code>div</code> 上。
+            </p>
+          </div>
+          <div class="callout callout--amber">
+            <p>
+              <strong>务必记住：</strong>CodeMirror 6 是一组按功能拆分、发布在 npm 上的包；它不是一个要单独安装的软件，也不是浏览器插件，而是像 vue、markdown-it 一样通过 npm 装进项目、被 Vite 打包进最终 JS 的依赖。
+            </p>
+          </div>
+
+          <h3>它包含哪些 npm 包</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>包名</th>
+                  <th>作用</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>codemirror</code></td>
+                  <td>基础入口便捷包，导出 <code>EditorView</code>、<code>basicSetup</code> 等常用入口，适合快速上手</td>
+                </tr>
+                <tr>
+                  <td><code>@codemirror/state</code></td>
+                  <td>状态层：<code>EditorState</code>、事务、扩展基础设施（纯数据，不接触页面 DOM）</td>
+                </tr>
+                <tr>
+                  <td><code>@codemirror/view</code></td>
+                  <td>视图层：<code>EditorView</code>、DOM 渲染、装饰、Widget、主题、快捷键</td>
+                </tr>
+                <tr>
+                  <td><code>@codemirror/language</code></td>
+                  <td>语言框架：语法树、语法高亮、折叠等</td>
+                </tr>
+                <tr>
+                  <td><code>@codemirror/lang-markdown</code></td>
+                  <td>Markdown 语言支持（内部带 Lezer 的 Markdown 解析器）</td>
+                </tr>
+                <tr>
+                  <td><code>@lezer/highlight</code> · <code>@lezer/markdown</code></td>
+                  <td>语法高亮标签、Markdown 解析器（后续做自定义高亮时用到）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>在我们项目里怎么安装</h3>
+          <p>
+            CodeMirror 运行在<strong>渲染进程（浏览器页面环境）</strong>，会被 Vite 打包进最终 JS，和 <code>vue</code>、<code>markdown-it</code>、<code>highlight.js</code> 一样属于构建期依赖，所以放在 <code>devDependencies</code>。在项目根目录执行：
+          </p>
+          <pre><code>npm install -D codemirror @codemirror/state @codemirror/view @codemirror/language @codemirror/lang-markdown</code></pre>
+          <ul>
+            <li><strong>不需要改主进程或 preload</strong>：它不直接碰文件系统，不涉及 IPC；</li>
+            <li>第一个最小 Demo 只装 <code>codemirror</code> + <code>@codemirror/lang-markdown</code> 也能跑，其余包按需添加；</li>
+            <li>只是本地 npm 依赖，不需要 CDN，也不需要在运行时联网。</li>
+          </ul>
+
+          <h3>怎么引入：挂到 Vue 组件里的一个 div 上</h3>
+          <p>第一步：在 <code>src/renderer/src/components/CodeEditor.vue</code> 写一个最小组件（示意代码，先不追求样式）：</p>
+          <pre><code>&lt;script setup lang="ts"&gt;
+import { onMounted, onUnmounted, ref } from 'vue'
+import { EditorView, basicSetup } from 'codemirror'
+import { markdown } from '@codemirror/lang-markdown'
+
+const props = defineProps&lt;{ modelValue: string }&gt;()
+const emit = defineEmits&lt;{ 'update:modelValue': [value: string] }&gt;()
+const host = ref&lt;HTMLDivElement | null&gt;(null)
+let view: EditorView | null = null
+
+onMounted(() =&gt; {
+  view = new EditorView({
+    doc: props.modelValue,
+    extensions: [
+      basicSetup,          // 先借用官方基础能力
+      markdown(),          // 让它认识 Markdown 语法
+      EditorView.updateListener.of((update) =&gt; {
+        if (update.docChanged) emit('update:modelValue', update.state.doc.toString())
+      })
+    ],
+    parent: host.value!
+  })
+})
+
+onUnmounted(() =&gt; view?.destroy())
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;div ref="host" class="editor-host"&gt;&lt;/div&gt;
+&lt;/template&gt;</code></pre>
+          <p>第二步：在 <code>App.vue</code> 里把原来的 <code>&lt;textarea&gt;</code> 换成这个组件，输入内容会同步回 <code>noteContent</code>，现有「未保存 / 自动保存 / 字符统计」逻辑继续可用：</p>
+          <pre><code>&lt;CodeEditor v-model="noteContent" /&gt;</code></pre>
+          <p>
+            第三步：运行 <code>npm run dev</code>，就能看到一个能打字的 CodeMirror 编辑区。它默认外观比较朴素（可能白底黑字），深色主题和容器宽高样式要后面自己写。
+          </p>
+
+          <h3>新手容易踩的点</h3>
+          <ul>
+            <li><strong>它会接管自己的 DOM：</strong>不要在挂载的 <code>div</code> 里再写别的 HTML，也不要试图用 <code>v-model</code> 直接绑到这个 <code>div</code> 上；数据交互通过 <code>updateListener</code> 或事务完成；</li>
+            <li><strong>不用时调用 <code>destroy()</code>：</strong>否则切换标签或卸载组件时可能留下监听器；</li>
+            <li><strong>不是给 textarea 加扩展：</strong>它们是完全不同的东西，我们是「换掉编辑器」，不是「叠在 textarea 上」；</li>
+            <li><strong>只影响渲染进程：</strong>主进程、preload、IPC 都保持原样。</li>
+          </ul>
+        </section>
+
         <!-- 元素对号入座 -->
         <section id="mapping">
           <h2 class="section-title">元素对号入座</h2>
@@ -953,12 +1064,13 @@ EditorView.updateListener.of((update) =&gt; {
         <section id="progress">
           <h2 class="section-title">进度与待办</h2>
           <div class="card">
-            <p><strong>已学（概念课）</strong></p>
+            <p><strong>已学（概念与接入）</strong></p>
             <ul class="checklist">
               <li>CodeMirror 6 是什么、Live Preview 的目标与叫法</li>
               <li>EditorState / Transaction / EditorView 三大角色与一次按键的旅程</li>
               <li>扩展体系与能力边界（黄金矿工装 mod 的类比）</li>
               <li>白话三步：看懂 → 打扮 → 响应，以及各 Markdown 元素的做法</li>
+              <li>CodeMirror 6 是一组 npm 包：包结构、安装方式、在 Vue 中 import 与挂载</li>
             </ul>
             <p style="margin-top: 14px"><strong>接下来（动手阶段）</strong></p>
             <ul class="checklist">
@@ -1030,6 +1142,10 @@ EditorView.updateListener.of((update) =&gt; {
             <div class="term">
               <dt>聚焦显源</dt>
               <dd>光标进入某行 / 某块时显示 Markdown 源码符号、移出后隐藏的行为。</dd>
+            </div>
+            <div class="term">
+              <dt>npm 包</dt>
+              <dd>发布在 npm 上、可用 npm install 安装的代码包。CodeMirror 6 是一组 npm 包（codemirror、@codemirror/* 等），装完后用 import 引入。</dd>
             </div>
           </dl>
         </section>
