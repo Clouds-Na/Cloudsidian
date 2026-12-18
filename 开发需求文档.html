@@ -646,7 +646,7 @@
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.9 · 新应用图标
+          v0.10 · 应用菜单栏
           <strong style="margin-top: 8px">最后更新</strong>
           2026-12-18
         </div>
@@ -675,15 +675,15 @@
           </p>
           <div class="grid-3">
             <div class="stat stat--green">
-              <span class="stat__num">13</span>
+              <span class="stat__num">14</span>
               <span class="stat__label">已完成功能块</span>
             </div>
             <div class="stat stat--blue">
-              <span class="stat__num">11</span>
+              <span class="stat__num">10</span>
               <span class="stat__label">待办 / 候选需求</span>
             </div>
             <div class="stat stat--amber">
-              <span class="stat__num">14</span>
+              <span class="stat__num">16</span>
               <span class="stat__label">IPC 请求与关窗事件</span>
             </div>
           </div>
@@ -714,6 +714,7 @@
           <pre style="margin-top: 12px"><code>src/
 ├─ main/
 │  ├─ index.ts            应用入口、窗口创建、IPC 注册
+│  ├─ menu.ts             应用菜单栏（文件 / 编辑 / 视图 / 帮助）
 │  ├─ notes.ts            文件夹递归扫描、笔记读写（fs/promises）
 │  └─ settings.ts         设置文件读写（userData/settings.json）
 ├─ preload/
@@ -928,6 +929,20 @@
               </p>
               <p class="files">涉及：build/icon.svg · build/icon.png · build/icon.ico · build/icon.icns · resources/icon.png · src/renderer/src/assets/icon.svg · src/main/index.ts · src/renderer/src/App.vue · README.md</p>
             </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>应用菜单栏</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                窗口显示原生菜单栏（<code>autoHideMenuBar: false</code>），通过 <code>Menu.setApplicationMenu</code> 构建 文件 / 编辑 / 视图 / 帮助 四个菜单。
+                文件菜单含打开文件夹（Ctrl+O）、新建笔记（Ctrl+N）、新建文件夹（Ctrl+Shift+N）、保存（Ctrl+S）、设置（Ctrl+,）、退出；编辑菜单使用 Electron 内置 role 提供撤销 / 重做 / 剪切 / 复制 / 粘贴 / 全选；视图菜单含刷新文件树（F5）、放大 / 缩小 / 实际大小、切换全屏与开发者工具；帮助菜单可打开 GitHub 仓库并弹出「关于 Cloudsidian」信息框（版本号 + 作者云霄 + 仓库地址）。
+                与页面相关的菜单项通过 <code>menu:action</code> 事件交给渲染进程复用现有逻辑；渲染进程通过 <code>menu:set-state</code> 同步是否已打开文件夹 / 笔记，主进程据此启用或禁用新建、保存、刷新等菜单项；退出菜单走 <code>app.quit()</code>，仍受未保存保护弹窗约束。
+              </p>
+              <p class="files">涉及：main/menu.ts（新增）· main/index.ts · preload/index.ts · preload/index.d.ts · shared/types.ts（MenuAction、MenuState）· App.vue · README.md</p>
+            </li>
           </ol>
         </section>
 
@@ -941,15 +956,6 @@
               <span class="pill pill--mid">中优先级</span> 体验增强
             </h3>
             <ul class="todo-list">
-              <li class="todo">
-                <div class="todo__top">
-                  <span class="pill pill--mid">中</span>
-                  <h4>应用菜单栏</h4>
-                </div>
-                <p>
-                  添加显示出来的应用菜单（文件 / 编辑 / 视图 / 帮助），接入打开文件夹、新建笔记、保存、设置、刷新等常用操作与快捷键。
-                </p>
-              </li>
               <li class="todo">
                 <div class="todo__top">
                   <span class="pill pill--mid">中</span>
@@ -1084,7 +1090,7 @@
         <section id="ipc">
           <h2 class="section-title">6. IPC 接口速查</h2>
           <p class="section-desc">
-            笔记读写、管理与设置类采用请求-响应模式（渲染进程 invoke → 主进程 handle），错误以 Promise reject 返回；关窗确认采用事件通知（主进程 send → preload 回调 → 渲染进程 send 确认或取消）。
+            笔记读写、管理与设置类采用请求-响应模式（渲染进程 invoke → 主进程 handle），错误以 Promise reject 返回；关窗确认、菜单命令与菜单状态同步采用事件通知（send / on，双向传递）。
           </p>
           <div class="table-wrap">
             <table>
@@ -1181,6 +1187,18 @@
                   <td class="muted">渲染进程取消本次关闭（用户在确认框中点了取消）</td>
                   <td class="muted"><code>main/index.ts</code></td>
                 </tr>
+                <tr>
+                  <td><code>menu:action</code></td>
+                  <td><code>window.api.onMenuAction(cb)</code><br /><code>window.api.offMenuAction()</code></td>
+                  <td class="muted">菜单项点击后主进程通知渲染进程执行对应操作（主 → 渲染）</td>
+                  <td class="muted"><code>main/menu.ts</code> → <code>preload/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>menu:set-state</code></td>
+                  <td><code>window.api.setMenuState(state)</code></td>
+                  <td class="muted">渲染进程同步是否有文件夹 / 笔记，主进程据此启用或禁用菜单项（渲染 → 主）</td>
+                  <td class="muted"><code>main/index.ts</code> · <code>main/menu.ts</code></td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -1212,7 +1230,7 @@
             </li>
             <li>
               <h4>阶段四：体验打磨（进行中）</h4>
-              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标已完成；剩余：应用菜单栏；主题、侧栏宽度、多标签页、全文搜索。</p>
+              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标、应用菜单栏已完成；剩余：主题、侧栏宽度、多标签页、全文搜索。</p>
             </li>
             <li>
               <h4>阶段五：进阶与发布</h4>
@@ -1241,7 +1259,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>Cloudsidian · 开发需求文档 · v0.9</span>
+          <span>Cloudsidian · 开发需求文档 · v0.10</span>
           <span>最后更新：2026-12-18</span>
         </footer>
       </main>

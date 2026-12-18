@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import FileTreeNode from './components/FileTreeNode.vue'
 import MarkdownPreview from './components/MarkdownPreview.vue'
-import type { AppSettings, EntryInfo, EntryType, NoteTreeNode } from '../../shared/types'
+import type {
+  AppSettings,
+  EntryInfo,
+  EntryType,
+  MenuAction,
+  NoteTreeNode
+} from '../../shared/types'
 
 interface InputDialogState {
   visible: boolean
@@ -413,15 +419,51 @@ function handleCloseCancel(): void {
   scheduleAutoSave()
 }
 
+function handleMenuAction(action: MenuAction): void {
+  switch (action) {
+    case 'open-folder':
+      void handleChooseFolder()
+      break
+    case 'new-note':
+      if (folderPath.value) openCreateDialog('note', folderPath.value)
+      break
+    case 'new-folder':
+      if (folderPath.value) openCreateDialog('folder', folderPath.value)
+      break
+    case 'save':
+      if (!isLoadingNote.value) void saveCurrentNote()
+      break
+    case 'open-settings':
+      openSettings()
+      break
+    case 'refresh-notes':
+      if (folderPath.value) void refreshNotes()
+      break
+  }
+}
+
+watch(
+  [folderPath, currentNotePath],
+  () => {
+    window.api.setMenuState({
+      hasFolder: Boolean(folderPath.value),
+      hasNote: Boolean(currentNotePath.value)
+    })
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
   window.api.onCloseRequested(handleCloseRequested)
+  window.api.onMenuAction(handleMenuAction)
   void loadSettings()
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
   window.api.offCloseRequested()
+  window.api.offMenuAction()
   clearAutoSaveTimer()
 })
 </script>

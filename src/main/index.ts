@@ -4,7 +4,7 @@ import { access, copyFile, mkdir } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import type { AppSettings, EntryType, WindowBounds } from '../shared/types'
+import type { AppSettings, EntryType, MenuState, WindowBounds } from '../shared/types'
 import {
   createFolder,
   createNote,
@@ -14,6 +14,7 @@ import {
   renameEntry,
   writeNote
 } from './notes'
+import { setupApplicationMenu, updateMenuState } from './menu'
 import { readSettings, writeSettings, writeSettingsSync } from './settings'
 
 function getSettingsPath(): string {
@@ -78,7 +79,7 @@ async function createWindow(): Promise<void> {
     minHeight: 600,
     show: false,
     backgroundColor: '#1e1e1e',
-    autoHideMenuBar: true,
+    autoHideMenuBar: false,
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -315,6 +316,15 @@ app.whenReady().then(async () => {
     return writeSettings(getSettingsPath(), allowed)
   })
 
+  // 同步菜单项启用状态（渲染进程告知是否已打开文件夹 / 笔记）
+  ipcMain.on('menu:set-state', (_event, state: MenuState) => {
+    if (!state || typeof state !== 'object') return
+    updateMenuState({
+      hasFolder: Boolean(state.hasFolder),
+      hasNote: Boolean(state.hasNote)
+    })
+  })
+
   // 渲染进程确认可以关闭窗口（无未保存修改、保存成功或用户选择直接退出）
   ipcMain.on('window:confirm-close', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
@@ -332,6 +342,7 @@ app.whenReady().then(async () => {
   })
 
   await migrateLegacySettings()
+  setupApplicationMenu()
   await createWindow()
 
   app.on('activate', function () {

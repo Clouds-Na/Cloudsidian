@@ -1,5 +1,12 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import type { AppSettings, EntryInfo, EntryType, NoteTreeNode } from '../shared/types'
+import type {
+  AppSettings,
+  EntryInfo,
+  EntryType,
+  MenuAction,
+  MenuState,
+  NoteTreeNode
+} from '../shared/types'
 
 export interface Api {
   openFolder: () => Promise<string | null>
@@ -17,6 +24,9 @@ export interface Api {
   offCloseRequested: () => void
   confirmClose: () => void
   cancelClose: () => void
+  onMenuAction: (callback: (action: MenuAction) => void) => void
+  offMenuAction: () => void
+  setMenuState: (state: MenuState) => void
 }
 
 declare global {

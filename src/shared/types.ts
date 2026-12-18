@@ -1,5 +1,13 @@
 export type EntryType = 'file' | 'folder'
 
+export type MenuAction =
+  'open-folder' | 'new-note' | 'new-folder' | 'save' | 'open-settings' | 'refresh-notes'
+
+export interface MenuState {
+  hasFolder: boolean
+  hasNote: boolean
+}
+
 export interface WindowBounds {
   x: number
   y: number

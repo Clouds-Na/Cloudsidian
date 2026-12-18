@@ -1,6 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { AppSettings, EntryInfo, EntryType, NoteTreeNode } from '../shared/types'
+import type {
+  AppSettings,
+  EntryInfo,
+  EntryType,
+  MenuAction,
+  MenuState,
+  NoteTreeNode
+} from '../shared/types'
 
 // Custom APIs for renderer
 const api = {
@@ -34,6 +41,15 @@ const api = {
   },
   cancelClose: (): void => {
     ipcRenderer.send('window:cancel-close')
+  },
+  onMenuAction: (callback: (action: MenuAction) => void): void => {
+    ipcRenderer.on('menu:action', (_event, action: MenuAction) => callback(action))
+  },
+  offMenuAction: (): void => {
+    ipcRenderer.removeAllListeners('menu:action')
+  },
+  setMenuState: (state: MenuState): void => {
+    ipcRenderer.send('menu:set-state', state)
   }
 }
 
