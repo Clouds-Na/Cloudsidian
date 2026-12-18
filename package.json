@@ -1,11 +1,11 @@
 {
-  "name": "my-obsidian",
-  "productName": "My Obsidian",
+  "name": "cloudsidian",
+  "productName": "Cloudsidian",
   "version": "1.0.0",
-  "description": "A local Markdown note-taking app inspired by Obsidian",
+  "description": "Cloudsidian - a local Markdown note-taking desktop app inspired by Obsidian",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "云霄",
+  "homepage": "https://github.com/Clouds-Na/Cloudsidian",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",

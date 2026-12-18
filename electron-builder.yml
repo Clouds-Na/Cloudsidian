@@ -1,5 +1,5 @@
-appId: com.myobsidian.app
-productName: My Obsidian
+appId: com.cloudsidian.app
+productName: Cloudsidian
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/
 directories:
@@ -14,7 +14,7 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: my-obsidian
+  executableName: cloudsidian
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}

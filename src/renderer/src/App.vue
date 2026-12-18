@@ -438,7 +438,7 @@ onUnmounted(() => {
               <path d="m12 2.5-3 6.5 3 12.5 3-12.5-3-6.5Z" />
             </svg>
             <div class="brand__text">
-              <div class="brand__name">My Obsidian</div>
+              <div class="brand__name">Cloudsidian</div>
               <div class="brand__subtitle">本地 Markdown 笔记</div>
             </div>
           </div>

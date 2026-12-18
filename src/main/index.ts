@@ -1,6 +1,7 @@
 import { app, shell, BrowserWindow, ipcMain, dialog, screen } from 'electron'
 import type { MessageBoxOptions, OpenDialogOptions } from 'electron'
-import { basename, join } from 'path'
+import { access, copyFile, mkdir } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import type { AppSettings, EntryType, WindowBounds } from '../shared/types'
@@ -17,6 +18,27 @@ import { readSettings, writeSettings, writeSettingsSync } from './settings'
 
 function getSettingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
+}
+
+// 从旧应用名 My Obsidian 的配置目录迁移设置（仅当新配置不存在时）
+async function migrateLegacySettings(): Promise<void> {
+  const newPath = getSettingsPath()
+  const legacyPath = join(app.getPath('appData'), 'My Obsidian', 'settings.json')
+  if (newPath === legacyPath) return
+
+  try {
+    await access(newPath)
+    return
+  } catch {
+    // 新配置尚不存在，继续尝试迁移
+  }
+
+  try {
+    await mkdir(dirname(newPath), { recursive: true })
+    await copyFile(legacyPath, newPath)
+  } catch {
+    // 没有旧配置或迁移失败时忽略，按默认设置启动
+  }
 }
 
 // 已被允许关闭的窗口，以及正在等待渲染进程确认关闭的窗口
@@ -140,7 +162,7 @@ async function createWindow(): Promise<void> {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(async () => {
   // Set app user model id for windows
-  electronApp.setAppUserModelId('com.myobsidian.app')
+  electronApp.setAppUserModelId('com.cloudsidian.app')
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
@@ -309,6 +331,7 @@ app.whenReady().then(async () => {
     closeRequestedWindows.delete(win)
   })
 
+  await migrateLegacySettings()
   await createWindow()
 
   app.on('activate', function () {

@@ -2,7 +2,7 @@
 
 一个仿 Obsidian 风格的本地 Markdown 笔记桌面应用，基于 **Electron + Vue 3 + TypeScript** 构建。
 
-> 说明：当前应用的显示名 / 产品名暂为 `My Obsidian`（`package.json` 的 `productName`），仓库名为 `Cloudsidian`。
+> 应用显示名与产品名均为 **Cloudsidian**（`package.json` 的 `productName`），GitHub 仓库同名。
 
 ## 功能特性
 
@@ -17,12 +17,12 @@
 
 ## 技术栈
 
-| 分层 | 技术 |
-| --- | --- |
-| 桌面容器 | Electron 44、electron-vite 6 |
-| 界面 | Vue 3、TypeScript、Vite 8 |
-| Markdown | markdown-it 15、highlight.js 11 |
-| 工程化 | ESLint、Prettier、vue-tsc、electron-builder |
+| 分层     | 技术                                        |
+| -------- | ------------------------------------------- |
+| 桌面容器 | Electron 44、electron-vite 6                |
+| 界面     | Vue 3、TypeScript、Vite 8                   |
+| Markdown | markdown-it 15、highlight.js 11             |
+| 工程化   | ESLint、Prettier、vue-tsc、electron-builder |
 
 ## 快速开始
 

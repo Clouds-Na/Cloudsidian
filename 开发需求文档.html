@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Obsidian · 开发需求文档</title>
+    <title>Cloudsidian · 开发需求文档</title>
     <style>
       :root {
         --bg: #1e1e1e;
@@ -646,7 +646,7 @@
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.7 · 正式文案与 UI 细节打磨
+          v0.8 · 更名为 Cloudsidian
           <strong style="margin-top: 8px">最后更新</strong>
           2026-12-18
         </div>
@@ -655,14 +655,15 @@
       <main>
         <header class="hero">
           <p class="hero__eyebrow">Product &amp; Development Requirements</p>
-          <h1>My Obsidian · 开发需求文档</h1>
+          <h1>Cloudsidian · 开发需求文档</h1>
           <p>
             一个模仿 Obsidian 风格的本地 Markdown 笔记桌面应用。本文档记录已经完成的功能、还没做的需求、已知问题与技术债，防止后续迭代时遗漏。
           </p>
           <ul class="chips">
             <li><strong>形态</strong>：Electron 桌面应用（Windows 优先）</li>
             <li><strong>技术栈</strong>：Electron + Vue 3 + TypeScript + electron-vite</li>
-            <li><strong>状态</strong>：MVP 核心读写链路已打通</li>
+            <li><strong>状态</strong>：v1.0.0 已发布到 GitHub</li>
+            <li><strong>仓库</strong>：github.com/Clouds-Na/Cloudsidian</li>
           </ul>
         </header>
 
@@ -746,8 +747,8 @@
               </div>
               <p>
                 使用 electron-vite 的 <code>vue-ts</code> 模板初始化；应用显示名
-                <strong style="color: var(--text-strong)">My Obsidian</strong>（包名
-                <code>my-obsidian</code>），appId 为 <code>com.myobsidian.app</code>；在
+                <strong style="color: var(--text-strong)">Cloudsidian</strong>（v1.0.0 后由 My
+                Obsidian 更名，包名 <code>cloudsidian</code>），appId 为 <code>com.cloudsidian.app</code>；在
                 <code>.npmrc</code> 与 <code>electron-builder.yml</code> 配置了 Electron
                 国内镜像加速下载。
               </p>
@@ -881,7 +882,7 @@
               </div>
               <p>
                 侧边栏底部新增「⚙ 设置」入口，打开应用内设置弹窗；目前包含「自动保存」开关（默认关闭），后续可继续扩展主题、语言等选项。
-                设置由主进程读写 <code>userData/settings.json</code>（Windows 下为 <code>%APPDATA%\My Obsidian\settings.json</code>），文件不存在或损坏时自动回退默认值；<code>package.json</code> 增加 <code>productName: "My Obsidian"</code> 以统一开发版与打包版的配置目录名。
+                设置由主进程读写 <code>userData/settings.json</code>（Windows 下现为 <code>%APPDATA%\Cloudsidian\settings.json</code>，更名前的旧目录 <code>%APPDATA%\My Obsidian\settings.json</code> 会在启动时自动迁移），文件不存在或损坏时自动回退默认值；<code>package.json</code> 的 <code>productName</code> 用于统一开发版与打包版的配置目录名。
                 开启自动保存后，编辑输入会启动 1 秒防抖计时器，停止输入后自动调用现有保存逻辑写盘；手动 Ctrl+S、切换笔记、关闭窗口前会清理待执行的计时器；自动保存失败时保留「未保存」并显示错误，不会自动反复重试；状态栏在未保存时会区分提示「即将自动保存…」或「Ctrl+S 保存」。
               </p>
               <p class="files">涉及：IPC settings:get / settings:update · window.api.getSettings / updateSettings · main/settings.ts · main/index.ts · preload/index.ts · preload/index.d.ts · shared/types.ts · App.vue · package.json</p>
@@ -908,7 +909,7 @@
                 <span class="pill pill--done">已完成</span>
               </div>
               <p>
-                删除应用内重复的 40px 标题栏，把品牌信息移到侧边栏顶部（品牌图标 + <strong style="color: var(--text-strong)">My Obsidian</strong> + 「本地 Markdown 笔记」）；侧边栏改用文件夹名 + 「切换」按钮展示当前笔记库（悬停可看完整路径），未选择文件夹时显示引导文案。
+                删除应用内重复的 40px 标题栏，把品牌信息移到侧边栏顶部（品牌图标 + <strong style="color: var(--text-strong)">Cloudsidian</strong> + 「本地 Markdown 笔记」）；侧边栏改用文件夹名 + 「切换」按钮展示当前笔记库（悬停可看完整路径），未选择文件夹时显示引导文案。
                 全部「这里是…」占位文案替换为正式内容：标签栏改为圆角页签 + 笔记名 + 未保存小圆点（空态「未打开笔记」）；编辑区 / 预览区空态改为图标 + 标题 + 引导提示；状态栏左侧显示文本或未打开状态，右侧新增可点击的「自动保存：开 / 关」快捷入口（带状态圆点，点击直接打开设置弹窗）。
                 树节点与行尾操作按钮（新建笔记 / 重命名 / 删除）从字符替换为统一风格的内联 SVG 图标；全局启用 <code>color-scheme: dark</code>、统一深色细滚动条（覆盖 textarea / 文件树 / 预览区 / 弹窗）以及按钮的 <code>focus-visible</code> 键盘焦点轮廓。
               </p>
@@ -1026,13 +1027,6 @@
         <section id="issues">
           <h2 class="section-title">5. 已知问题与技术债</h2>
           <ul class="issue-list">
-            <li class="issue">
-              <span class="issue__dot issue__dot--purple"></span>
-              <div>
-                <h4>没有版本管理</h4>
-                <p>本机尚未安装 git，项目还没有初始化仓库；后续建议安装 git 并提交初始版本，方便回滚和记录变更。</p>
-              </div>
-            </li>
             <li class="issue">
               <span class="issue__dot"></span>
               <div>
@@ -1234,7 +1228,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>My Obsidian · 开发需求文档 · v0.7</span>
+          <span>Cloudsidian · 开发需求文档 · v0.8</span>
           <span>最后更新：2026-12-18</span>
         </footer>
       </main>
