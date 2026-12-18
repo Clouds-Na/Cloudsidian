@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Obsidian · 开发需求文档</title>
+    <style>
+      :root {
+        --bg: #1e1e1e;
+        --bg-deep: #191919;
+        --panel: #242424;
+        --panel-2: #2a2a2a;
+        --border: #333333;
+        --border-soft: #2c2c2c;
+        --text: #d6d6d6;
+        --text-strong: #f0f0f0;
+        --muted: #8f8f8f;
+        --dim: #6f6f6f;
+        --accent: #a882ff;
+        --accent-soft: rgba(168, 130, 255, 0.14);
+        --green: #7bd88f;
+        --green-soft: rgba(123, 216, 143, 0.14);
+        --amber: #e5b567;
+        --amber-soft: rgba(229, 181, 103, 0.14);
+        --red: #e08a8a;
+        --red-soft: rgba(224, 138, 138, 0.14);
+        --blue: #7c9cff;
+        --blue-soft: rgba(124, 156, 255, 0.14);
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC',
+          'Helvetica Neue', sans-serif;
+        font-size: 14px;
+        line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background-color: #2c2c2c;
+        color: #e3c9a8;
+        font-family: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+        font-size: 0.9em;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .page {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 40px;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 36px 28px 72px;
+      }
+
+      /* ---------- 侧边目录 ---------- */
+      .toc {
+        position: sticky;
+        top: 32px;
+        align-self: start;
+        padding: 18px 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .toc__title {
+        margin: 0 0 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        color: var(--dim);
+      }
+
+      .toc__list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .toc__list a {
+        display: block;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--muted);
+        transition:
+          background-color 0.15s,
+          color 0.15s;
+      }
+
+      .toc__list a:hover {
+        background-color: var(--panel-2);
+        color: var(--text-strong);
+      }
+
+      .toc__meta {
+        margin-top: 14px;
+        padding: 12px 8px 0;
+        border-top: 1px solid var(--border-soft);
+        font-size: 12px;
+        line-height: 1.9;
+        color: var(--dim);
+      }
+
+      .toc__meta strong {
+        display: block;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      /* ---------- 主体 ---------- */
+      .hero {
+        margin-bottom: 32px;
+        padding: 28px 28px 24px;
+        border: 1px solid var(--border-soft);
+        border-radius: 12px;
+        background:
+          radial-gradient(600px 200px at 100% 0%, rgba(168, 130, 255, 0.12), transparent 70%),
+          var(--panel);
+      }
+
+      .hero__eyebrow {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: 2px;
+        color: var(--accent);
+        text-transform: uppercase;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: var(--text-strong);
+      }
+
+      .hero p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        max-width: 680px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+        padding: 0;
+        list-style: none;
+      }
+
+      .chips li {
+        padding: 3px 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background-color: rgba(0, 0, 0, 0.18);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .chips li strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      section {
+        margin-bottom: 36px;
+        scroll-margin-top: 24px;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 14px;
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--text-strong);
+      }
+
+      .section-title::before {
+        content: '';
+        width: 4px;
+        height: 18px;
+        border-radius: 2px;
+        background-color: var(--accent);
+      }
+
+      .section-desc {
+        margin: -6px 0 16px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* ---------- 卡片 ---------- */
+      .card {
+        padding: 18px 20px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .card + .card {
+        margin-top: 12px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .stat {
+        padding: 16px 18px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .stat__num {
+        display: block;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--text-strong);
+      }
+
+      .stat__label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .stat--green .stat__num {
+        color: var(--green);
+      }
+
+      .stat--blue .stat__num {
+        color: var(--blue);
+      }
+
+      .stat--amber .stat__num {
+        color: var(--amber);
+      }
+
+      /* ---------- 已完成列表 ---------- */
+      .done-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .done-item {
+        padding: 16px 18px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .done-item__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+
+      .done-item h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .done-item p {
+        margin: 6px 0 0;
+        color: var(--muted);
+      }
+
+      .done-item p.files {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+
+      .tick {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background-color: var(--green-soft);
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 1px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+      }
+
+      .pill--done {
+        background-color: var(--green-soft);
+        color: var(--green);
+      }
+
+      .pill--high {
+        background-color: var(--red-soft);
+        color: var(--red);
+      }
+
+      .pill--mid {
+        background-color: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .pill--low {
+        background-color: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .pill--idea {
+        background-color: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      /* ---------- 待办 ---------- */
+      .todo-group {
+        margin-bottom: 18px;
+      }
+
+      .todo-group__title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .todo-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+        overflow: hidden;
+      }
+
+      .todo {
+        padding: 13px 18px;
+      }
+
+      .todo + .todo {
+        border-top: 1px solid var(--border-soft);
+      }
+
+      .todo__top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .todo__top h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .todo p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .todo .origin {
+        color: var(--amber);
+      }
+
+      /* ---------- 表格 ---------- */
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        padding: 10px 14px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--border-soft);
+      }
+
+      th {
+        background-color: var(--bg-deep);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      td {
+        color: var(--text);
+      }
+
+      td.muted {
+        color: var(--muted);
+      }
+
+      /* ---------- 代码 / 结构树 ---------- */
+      pre {
+        margin: 0;
+        padding: 16px 18px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--bg-deep);
+        color: #cfcfcf;
+        font-family: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+        font-size: 12.5px;
+        line-height: 1.7;
+        overflow-x: auto;
+      }
+
+      pre code {
+        padding: 0;
+        background: none;
+        color: inherit;
+        font-size: inherit;
+      }
+
+      pre .c {
+        color: var(--dim);
+      }
+
+      /* ---------- 问题清单 ---------- */
+      .issue-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+        overflow: hidden;
+      }
+
+      .issue {
+        display: flex;
+        gap: 12px;
+        padding: 13px 18px;
+      }
+
+      .issue + .issue {
+        border-top: 1px solid var(--border-soft);
+      }
+
+      .issue__dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin-top: 8px;
+        border-radius: 50%;
+        background-color: var(--amber);
+      }
+
+      .issue__dot--red {
+        background-color: var(--red);
+      }
+
+      .issue__dot--purple {
+        background-color: var(--accent);
+      }
+
+      .issue h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .issue p {
+        margin: 3px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* ---------- 路线图 ---------- */
+      .roadmap {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+
+      .roadmap li {
+        position: relative;
+        padding: 0 0 18px 42px;
+        counter-increment: step;
+      }
+
+      .roadmap li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background-color: var(--panel);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .roadmap li:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        left: 13px;
+        top: 30px;
+        bottom: 4px;
+        width: 1px;
+        background-color: var(--border);
+      }
+
+      .roadmap h4 {
+        margin: 2px 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .roadmap p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      footer {
+        margin-top: 44px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border-soft);
+        font-size: 12px;
+        color: var(--dim);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      @media (max-width: 860px) {
+        .page {
+          grid-template-columns: 1fr;
+          gap: 20px;
+          padding: 20px 16px 56px;
+        }
+
+        .toc {
+          position: static;
+        }
+
+        .toc__list {
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          padding: 22px 20px 20px;
+        }
+
+        .hero h1 {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="目录">
+        <p class="toc__title">目录</p>
+        <ul class="toc__list">
+          <li><a href="#overview">1. 项目概述</a></li>
+          <li><a href="#stack">2. 技术栈与结构</a></li>
+          <li><a href="#done">3. 已完成功能</a></li>
+          <li><a href="#todo">4. 待办需求池</a></li>
+          <li><a href="#issues">5. 已知问题与技术债</a></li>
+          <li><a href="#ipc">6. IPC 接口速查</a></li>
+          <li><a href="#roadmap">7. 迭代路线建议</a></li>
+          <li><a href="#dev">8. 开发命令与约定</a></li>
+        </ul>
+        <div class="toc__meta">
+          <strong>当前版本</strong>
+          v0.7 · 正式文案与 UI 细节打磨
+          <strong style="margin-top: 8px">最后更新</strong>
+          2026-12-18
+        </div>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <p class="hero__eyebrow">Product &amp; Development Requirements</p>
+          <h1>My Obsidian · 开发需求文档</h1>
+          <p>
+            一个模仿 Obsidian 风格的本地 Markdown 笔记桌面应用。本文档记录已经完成的功能、还没做的需求、已知问题与技术债，防止后续迭代时遗漏。
+          </p>
+          <ul class="chips">
+            <li><strong>形态</strong>：Electron 桌面应用（Windows 优先）</li>
+            <li><strong>技术栈</strong>：Electron + Vue 3 + TypeScript + electron-vite</li>
+            <li><strong>状态</strong>：MVP 核心读写链路已打通</li>
+          </ul>
+        </header>
+
+        <!-- 1. 项目概述 -->
+        <section id="overview">
+          <h2 class="section-title">1. 项目概述</h2>
+          <p class="section-desc">
+            定位：本地优先、数据全部存在用户自己的文件夹里，不依赖云端；界面与交互参考 Obsidian 的深色风格。
+          </p>
+          <div class="grid-3">
+            <div class="stat stat--green">
+              <span class="stat__num">12</span>
+              <span class="stat__label">已完成功能块</span>
+            </div>
+            <div class="stat stat--blue">
+              <span class="stat__num">11</span>
+              <span class="stat__label">待办 / 候选需求</span>
+            </div>
+            <div class="stat stat--amber">
+              <span class="stat__num">14</span>
+              <span class="stat__label">IPC 请求与关窗事件</span>
+            </div>
+          </div>
+          <div class="card" style="margin-top: 12px">
+            <strong style="color: var(--text-strong)">当前已完成的主链路：</strong>
+            选择本地文件夹 → 递归扫描并显示 Markdown 文件树 → 点击笔记读取内容 → 编辑并
+            <code>Ctrl/Cmd+S</code> 保存回磁盘 → 右侧实时 Markdown 预览；支持新建 / 重命名 / 删除笔记与文件夹（删除进系统回收站）及手动刷新文件树；
+            关闭窗口时若有未保存修改，会弹出「保存并退出 / 直接退出 / 取消」确认框；应用内「设置」弹窗可开关自动保存（默认关闭，设置持久化到 <code>userData/settings.json</code>）；启动时自动恢复上次打开的文件夹，以及上次关闭时的窗口大小、位置与最大化状态。
+          </div>
+        </section>
+
+        <!-- 2. 技术栈与结构 -->
+        <section id="stack">
+          <h2 class="section-title">2. 技术栈与结构</h2>
+          <div class="card">
+            <p style="margin: 0">
+              <strong style="color: var(--text-strong)">技术栈：</strong>
+              Electron 44 · Vue 3（<code>&lt;script setup lang="ts"&gt;</code>）· TypeScript · electron-vite
+              6 · Vite 8 · markdown-it 15 · highlight.js 11（Markdown 渲染与代码高亮）· ESLint + Prettier；打包使用
+              electron-builder。
+            </p>
+            <p style="margin: 8px 0 0">
+              <strong style="color: var(--text-strong)">进程分工：</strong>
+              主进程（Node）负责窗口、系统对话框和文件读写；preload 通过
+              <code>contextBridge</code> 暴露 <code>window.api</code>；渲染进程（Vue）只负责界面与交互，不直接访问文件系统。
+            </p>
+          </div>
+          <pre style="margin-top: 12px"><code>src/
+├─ main/
+│  ├─ index.ts            应用入口、窗口创建、IPC 注册
+│  ├─ notes.ts            文件夹递归扫描、笔记读写（fs/promises）
+│  └─ settings.ts         设置文件读写（userData/settings.json）
+├─ preload/
+│  ├─ index.ts            通过 contextBridge 暴露 window.api
+│  └─ index.d.ts          window.api 的类型声明
+├─ renderer/
+│  ├─ index.html          页面入口
+│  └─ src/
+│     ├─ main.ts          Vue 应用启动入口
+│     ├─ App.vue          主界面结构与全部交互逻辑
+│     ├─ components/
+│     │  ├─ FileTreeNode.vue    递归文件树节点组件
+│     │  └─ MarkdownPreview.vue Markdown 预览组件
+│     ├─ utils/
+│     │  └─ markdown.ts   Markdown 渲染配置（markdown-it + highlight.js）
+│     └─ assets/main.css  全局基础样式
+└─ shared/
+   └─ types.ts            三端共享类型（NoteTreeNode）</code></pre>
+        </section>
+
+        <!-- 3. 已完成功能 -->
+        <section id="done">
+          <h2 class="section-title">3. 已完成功能</h2>
+          <p class="section-desc">以下功能均已实现，且每一步都通过了 typecheck 与 ESLint 检查。</p>
+          <ol class="done-list">
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>脚手架与基础配置</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                使用 electron-vite 的 <code>vue-ts</code> 模板初始化；应用显示名
+                <strong style="color: var(--text-strong)">My Obsidian</strong>（包名
+                <code>my-obsidian</code>），appId 为 <code>com.myobsidian.app</code>；在
+                <code>.npmrc</code> 与 <code>electron-builder.yml</code> 配置了 Electron
+                国内镜像加速下载。
+              </p>
+              <p class="files">涉及：package.json · electron-builder.yml · .npmrc · src/main/index.ts</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>窗口与深色静态布局骨架</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                默认窗口 <strong style="color: var(--text-strong)">1280×800</strong>，最小
+                960×600，居中打开，背景色 <code>#1e1e1e</code> 防止启动白屏。清理掉模板
+                Demo 后搭出深色布局：顶部标题栏、左侧 240px 文件树侧栏、右侧标签栏、编辑区
+                / 预览区双栏、底部状态栏（部分占位文案待替换）。
+              </p>
+              <p class="files">涉及：src/main/index.ts · src/renderer/src/App.vue · src/renderer/src/assets/main.css</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>选择本地笔记文件夹</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                点击侧栏「打开文件夹」→ 主进程弹出系统原生文件夹选择框（只允许选目录）→
+                选中后侧栏显示「当前文件夹：路径」；点取消返回 <code>null</code>，界面保持原样。
+              </p>
+              <p class="files">涉及：IPC vault:choose · window.api.openFolder() · main/index.ts · preload/index.ts · App.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>递归扫描并展示文件树</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                <strong style="color: var(--text-strong)">递归</strong>扫描所选文件夹：只收集
+                <code>.md</code> 文件（后缀不区分大小写），显示名去掉 <code>.md</code>；跳过隐藏文件 /
+                文件夹（以 <code>.</code> 开头）、<code>node_modules</code> 和符号链接；排序为
+                <strong style="color: var(--text-strong)">文件夹在前、笔记在后</strong>，按自然顺序（数字按数值大小）；
+                无权限的子目录直接跳过，不影响整体扫描。界面用递归组件渲染树，文件夹可点击折叠 /
+                展开（默认展开），并有「正在扫描…」「没有找到 Markdown 笔记」和错误提示状态。
+              </p>
+              <p class="files">涉及：IPC vault:list · window.api.listNotes(folderPath) · main/notes.ts · shared/types.ts · FileTreeNode.vue · App.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>点击笔记读取内容</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                点击左侧文件后该行高亮，标签栏显示笔记名，主进程校验扩展名为 <code>.md</code>
+                后以 UTF-8 读出原文并显示到编辑区；读取中 / 读取失败都有对应提示；用请求编号防止快速连续切换时旧结果覆盖新笔记。
+              </p>
+              <p class="files">涉及：IPC vault:read · window.api.readNote(filePath) · main/notes.ts · App.vue · FileTreeNode.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>编辑与 Ctrl/Cmd+S 保存</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                编辑区 <code>textarea</code> 可直接编辑；修改后状态栏显示「未保存（Ctrl+S 保存）」，按
+                <code>Ctrl/Cmd+S</code> 通过主进程 <code>writeFile</code> 以 UTF-8 写回原文件；
+                状态栏实时显示字符数与保存状态（保存中… / 保存失败：原因 / 未保存 / 已保存）；保存中防止重复触发，
+                保存期间继续输入仍会保持「未保存」；切换笔记或重新打开文件夹前若有未保存修改会先自动保存，保存失败则停留在当前笔记。
+              </p>
+              <p class="files">涉及：IPC vault:save · window.api.saveNote(filePath, content) · main/notes.ts · App.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>右侧 Markdown 实时预览</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                使用 <code>markdown-it</code>（<code>html: false</code> 转义原始 HTML 防 XSS、<code>linkify</code>
+                自动识别网址、<code>breaks</code> 让单换行生效）配合 <code>highlight.js</code>（common
+                语言集）做代码块高亮；<code>MarkdownPreview.vue</code> 用 <code>computed</code> 监听
+                <code>noteContent</code>，边打字边刷新预览；标题、列表、表格、引用、代码块、分隔线、图片等都有深色主题样式；
+                预览里的链接统一加 <code>target="_blank"</code>，由主进程交给系统默认浏览器打开，不在应用内跳转。
+              </p>
+              <p class="files">涉及：utils/markdown.ts · components/MarkdownPreview.vue · App.vue · package.json（新增 markdown-it、highlight.js）</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>关闭窗口时的未保存保护</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                主进程监听窗口的 <code>close</code> 事件并先拦截，发事件询问渲染进程是否有未保存修改：没有修改时直接确认关闭；
+                有修改时弹出应用内确认框，提供<strong style="color: var(--text-strong)">保存并退出 / 直接退出 / 取消</strong>三个选项。
+                选择保存并退出会先执行保存，成功后才真正关闭窗口，保存失败则留在弹窗中显示错误、可重试；点取消会通知主进程解除本次关闭拦截，窗口保持打开。
+                同时处理 Alt+F4 等系统关闭动作，确认关闭后主进程才放行 <code>window.close()</code>。
+              </p>
+              <p class="files">涉及：window:close-requested / window:confirm-close / window:cancel-close · window.api.onCloseRequested / offCloseRequested / confirmClose / cancelClose · main/index.ts · preload/index.ts · preload/index.d.ts · App.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>笔记管理：新建 / 重命名 / 删除 / 刷新</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                文件树上方新增工具栏（「＋ 笔记」「＋ 文件夹」「刷新」），作用范围为当前笔记库根目录；鼠标悬停在树节点上会显示快捷按钮：文件夹可「在此文件夹新建笔记」、重命名、删除，笔记可重命名、删除。
+                新建 / 重命名通过应用内输入弹窗完成，支持回车提交、Esc 取消，主进程校验名称（非空、不能包含 <code>\ / : * ? " &lt; &gt; |</code>、不能以点开头 / 结尾、不超过 100 字符）并检查同名冲突；新建的笔记以空 <code>.md</code> 文件落盘并自动打开。
+                删除前主进程弹出系统确认框，确认后使用 <code>shell.trashItem</code> 移入系统回收站（可恢复）。
+                重命名当前打开的笔记（或它所在的上级文件夹）时会同步更新当前路径，保存仍然指向新位置；删除当前笔记或其上级文件夹时会关闭当前笔记状态；重命名 / 删除后自动刷新文件树（<code>vault:list</code>）。
+              </p>
+              <p class="files">涉及：IPC vault:create-note / vault:create-folder / vault:rename / vault:delete · window.api.createNote / createFolder / renameEntry / deleteEntry · main/notes.ts · main/index.ts · preload/index.ts · preload/index.d.ts · shared/types.ts · FileTreeNode.vue · App.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>应用设置与自动保存</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                侧边栏底部新增「⚙ 设置」入口，打开应用内设置弹窗；目前包含「自动保存」开关（默认关闭），后续可继续扩展主题、语言等选项。
+                设置由主进程读写 <code>userData/settings.json</code>（Windows 下为 <code>%APPDATA%\My Obsidian\settings.json</code>），文件不存在或损坏时自动回退默认值；<code>package.json</code> 增加 <code>productName: "My Obsidian"</code> 以统一开发版与打包版的配置目录名。
+                开启自动保存后，编辑输入会启动 1 秒防抖计时器，停止输入后自动调用现有保存逻辑写盘；手动 Ctrl+S、切换笔记、关闭窗口前会清理待执行的计时器；自动保存失败时保留「未保存」并显示错误，不会自动反复重试；状态栏在未保存时会区分提示「即将自动保存…」或「Ctrl+S 保存」。
+              </p>
+              <p class="files">涉及：IPC settings:get / settings:update · window.api.getSettings / updateSettings · main/settings.ts · main/index.ts · preload/index.ts · preload/index.d.ts · shared/types.ts · App.vue · package.json</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>记住上次打开的文件夹与窗口状态</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                设置结构扩展为 <code>autoSave</code>、<code>lastFolder</code>、<code>windowBounds</code>、<code>windowMaximized</code>，缺失或损坏的字段分别回退默认值，旧版 <code>settings.json</code> 自动兼容；异步写入串行化避免设置开关与窗口状态互相覆盖，另提供同步写入用于关闭窗口时立即落盘。
+                启动时主进程先读设置，把 <code>windowBounds</code> 与当前显示器工作区求交校验（屏幕外则回退默认居中 1280×800，仍受最小 960×600 限制），若 <code>windowMaximized</code> 为真则直接最大化；渲染进程加载设置后通过 <code>vault:check-folder</code> 检查 <code>lastFolder</code> 是否存在，存在则自动打开并扫描文件树，不存在则安静地停在未选择状态。
+                选择文件夹成功后保存 <code>lastFolder</code>；窗口移动 / 缩放 / 最大化 / 还原停止 300ms 后异步保存，关闭窗口时立即同步保存（避免退出时异步写未完成）。
+              </p>
+              <p class="files">涉及：IPC vault:check-folder · window.api.checkFolder · main/index.ts（screen、getRestorableBounds、persistWindowState）· main/settings.ts（writeSettingsSync、写入串行化）· main/notes.ts（folderExists）· preload/index.ts · preload/index.d.ts · shared/types.ts · App.vue</p>
+            </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>正式文案与 UI 细节打磨</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                删除应用内重复的 40px 标题栏，把品牌信息移到侧边栏顶部（品牌图标 + <strong style="color: var(--text-strong)">My Obsidian</strong> + 「本地 Markdown 笔记」）；侧边栏改用文件夹名 + 「切换」按钮展示当前笔记库（悬停可看完整路径），未选择文件夹时显示引导文案。
+                全部「这里是…」占位文案替换为正式内容：标签栏改为圆角页签 + 笔记名 + 未保存小圆点（空态「未打开笔记」）；编辑区 / 预览区空态改为图标 + 标题 + 引导提示；状态栏左侧显示文本或未打开状态，右侧新增可点击的「自动保存：开 / 关」快捷入口（带状态圆点，点击直接打开设置弹窗）。
+                树节点与行尾操作按钮（新建笔记 / 重命名 / 删除）从字符替换为统一风格的内联 SVG 图标；全局启用 <code>color-scheme: dark</code>、统一深色细滚动条（覆盖 textarea / 文件树 / 预览区 / 弹窗）以及按钮的 <code>focus-visible</code> 键盘焦点轮廓。
+              </p>
+              <p class="files">涉及：App.vue · components/FileTreeNode.vue · assets/main.css</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 4. 待办需求池 -->
+        <section id="todo">
+          <h2 class="section-title">4. 待办需求池</h2>
+          <p class="section-desc">尚未实现的需求与想法，按优先级分组；完成后移动到「已完成功能」并更新日期。</p>
+
+          <div class="todo-group">
+            <h3 class="todo-group__title">
+              <span class="pill pill--mid">中优先级</span> 体验增强
+            </h3>
+            <ul class="todo-list">
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--mid">中</span>
+                  <h4>应用图标与菜单栏</h4>
+                </div>
+                <p>
+                  替换默认 Electron 图标；添加应用菜单（文件 / 编辑 / 视图），接入新建、保存、刷新等常用操作。
+                </p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--mid">中</span>
+                  <h4>全文搜索</h4>
+                </div>
+                <p>按标题或正文内容搜索笔记，结果列表点击可跳转到对应笔记。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--low">低</span>
+                  <h4>多标签页</h4>
+                </div>
+                <p>同时打开多篇笔记并在标签栏切换（当前一次只打开一篇笔记）。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--low">低</span>
+                  <h4>主题与布局可调</h4>
+                </div>
+                <p>浅色 / 深色主题切换；侧边栏宽度可拖拽调整；编辑与预览的分屏比例或显示模式可切换。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--low">低</span>
+                  <h4>状态栏信息增强</h4>
+                </div>
+                <p>光标行列号、词数 / 字符数统计、当前文件路径提示等。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--low">低</span>
+                  <h4>外部修改冲突提示</h4>
+                </div>
+                <p>保存前检查文件是否被外部程序修改；编辑区支持撤销 / 重做（textarea 原生能力即可）。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--low">低</span>
+                  <h4>Markdown 预览增强</h4>
+                </div>
+                <p>
+                  任务列表（<code>- [ ]</code>）渲染为复选框、解析笔记内相对路径的本地图片、代码块语言标签与复制按钮、数学公式等，按需逐步添加。
+                </p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="todo-group">
+            <h3 class="todo-group__title">
+              <span class="pill pill--idea">远期 / 想法</span> 进阶与发布
+            </h3>
+            <ul class="todo-list">
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--idea">想法</span>
+                  <h4>Obsidian 特色能力</h4>
+                </div>
+                <p>双向链接 <code>[[笔记名]]</code>、标签 <code>#标签</code>、快速切换器（Ctrl+P）、命令面板等，视项目进度再决定是否实现。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--idea">想法</span>
+                  <h4>图片与附件</h4>
+                </div>
+                <p>支持粘贴图片、预览图片和常见附件文件。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--idea">想法</span>
+                  <h4>设置页面扩展</h4>
+                </div>
+                <p>在现有设置弹窗上继续增加主题、语言、字体大小、自动保存延迟、默认文件夹等偏好设置。</p>
+              </li>
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--idea">想法</span>
+                  <h4>打包发布</h4>
+                </div>
+                <p>
+                  使用 <code>npm run build:win</code> 生成 Windows 安装包并验证安装 / 卸载、图标、应用名；自动更新（electron-updater）为可选项。
+                </p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 5. 已知问题与技术债 -->
+        <section id="issues">
+          <h2 class="section-title">5. 已知问题与技术债</h2>
+          <ul class="issue-list">
+            <li class="issue">
+              <span class="issue__dot issue__dot--purple"></span>
+              <div>
+                <h4>没有版本管理</h4>
+                <p>本机尚未安装 git，项目还没有初始化仓库；后续建议安装 git 并提交初始版本，方便回滚和记录变更。</p>
+              </div>
+            </li>
+            <li class="issue">
+              <span class="issue__dot"></span>
+              <div>
+                <h4>npm 对 Electron 镜像配置的告警</h4>
+                <p>
+                  npm 11 对 <code>.npmrc</code> 中的 <code>electron_mirror</code>、<code>electron_builder_binaries_mirror</code>
+                  提示 “Unknown project config”，未来 npm 大版本可能失效；届时需要改用环境变量或在脚本里设置镜像。
+                </p>
+              </div>
+            </li>
+            <li class="issue">
+              <span class="issue__dot issue__dot--purple"></span>
+              <div>
+                <h4>安全相关的模板默认配置待收紧</h4>
+                <p>
+                  preload 目前仍通过 <code>window.electron</code> 暴露了 <code>@electron-toolkit/preload</code>
+                  的通用能力；<code>src/main/index.ts</code> 中 <code>webPreferences.sandbox</code> 为
+                  <code>false</code>。Markdown 预览已用 <code>html: false</code> 转义原始 HTML、给链接加
+                  <code>target="_blank"</code> 防止应用内跳转；现有 CSP 仍禁止加载外部图片，后续支持本地图片 /
+                  附件时需要重新评估。
+                </p>
+              </div>
+            </li>
+            <li class="issue">
+              <span class="issue__dot"></span>
+              <div>
+                <h4>保存直接覆盖，不检测外部修改</h4>
+                <p>如果文件在外部被修改，当前编辑器的保存会直接覆盖磁盘内容，没有冲突提示。</p>
+              </div>
+            </li>
+            <li class="issue">
+              <span class="issue__dot"></span>
+              <div>
+                <h4>大文件夹与单笔记限制</h4>
+                <p>文件夹递归扫描是逐目录串行读取，未专门针对超大目录做懒加载 / 虚拟滚动优化；一次只打开一篇笔记，没有多标签页。</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 6. IPC 接口速查 -->
+        <section id="ipc">
+          <h2 class="section-title">6. IPC 接口速查</h2>
+          <p class="section-desc">
+            笔记读写、管理与设置类采用请求-响应模式（渲染进程 invoke → 主进程 handle），错误以 Promise reject 返回；关窗确认采用事件通知（主进程 send → preload 回调 → 渲染进程 send 确认或取消）。
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>IPC 通道</th>
+                  <th>preload API</th>
+                  <th>说明</th>
+                  <th>实现位置</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>vault:choose</code></td>
+                  <td><code>window.api.openFolder()</code><br />→ <code>Promise&lt;string | null&gt;</code></td>
+                  <td class="muted">弹出系统文件夹选择框；取消返回 <code>null</code></td>
+                  <td class="muted"><code>main/index.ts</code> → <code>preload/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:check-folder</code></td>
+                  <td><code>window.api.checkFolder(folderPath)</code><br />→ <code>Promise&lt;boolean&gt;</code></td>
+                  <td class="muted">检查路径是否存在且为文件夹（启动恢复上次文件夹时使用）</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:list</code></td>
+                  <td><code>window.api.listNotes(folderPath)</code><br />→ <code>Promise&lt;NoteTreeNode[]&gt;</code></td>
+                  <td class="muted">递归扫描文件夹，返回文件夹与 <code>.md</code> 笔记组成的树</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:read</code></td>
+                  <td><code>window.api.readNote(filePath)</code><br />→ <code>Promise&lt;string&gt;</code></td>
+                  <td class="muted">校验 <code>.md</code> 后以 UTF-8 读取笔记原文</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:save</code></td>
+                  <td><code>window.api.saveNote(filePath, content)</code><br />→ <code>Promise&lt;void&gt;</code></td>
+                  <td class="muted">校验参数后以 UTF-8 写回笔记文件</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:create-note</code></td>
+                  <td><code>window.api.createNote(parentDir, name)</code><br />→ <code>Promise&lt;EntryInfo&gt;</code></td>
+                  <td class="muted">在指定文件夹中新建空的 <code>.md</code> 笔记（校验名称与重名）</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:create-folder</code></td>
+                  <td><code>window.api.createFolder(parentDir, name)</code><br />→ <code>Promise&lt;EntryInfo&gt;</code></td>
+                  <td class="muted">新建文件夹（校验名称与重名）</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:rename</code></td>
+                  <td><code>window.api.renameEntry(targetPath, newName, type)</code><br />→ <code>Promise&lt;EntryInfo&gt;</code></td>
+                  <td class="muted">重命名笔记或文件夹（笔记自动补齐 <code>.md</code>）</td>
+                  <td class="muted"><code>main/notes.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>vault:delete</code></td>
+                  <td><code>window.api.deleteEntry(targetPath, type)</code><br />→ <code>Promise&lt;boolean&gt;</code></td>
+                  <td class="muted">弹系统确认框，确认后移入系统回收站；取消返回 <code>false</code></td>
+                  <td class="muted"><code>main/index.ts</code>（<code>shell.trashItem</code>）</td>
+                </tr>
+                <tr>
+                  <td><code>settings:get</code></td>
+                  <td><code>window.api.getSettings()</code><br />→ <code>Promise&lt;AppSettings&gt;</code></td>
+                  <td class="muted">读取 <code>userData/settings.json</code>，缺失或损坏时返回默认设置</td>
+                  <td class="muted"><code>main/settings.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>settings:update</code></td>
+                  <td><code>window.api.updateSettings(patch)</code><br />→ <code>Promise&lt;AppSettings&gt;</code></td>
+                  <td class="muted">校验并更新设置（目前支持 <code>autoSave</code>），写入磁盘后返回最新设置</td>
+                  <td class="muted"><code>main/settings.ts</code> → <code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>window:close-requested</code></td>
+                  <td><code>window.api.onCloseRequested(cb)</code><br /><code>window.api.offCloseRequested()</code></td>
+                  <td class="muted">窗口即将关闭时，主进程通知渲染进程检查未保存修改（主 → 渲染）</td>
+                  <td class="muted"><code>main/index.ts</code> → <code>preload/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>window:confirm-close</code></td>
+                  <td><code>window.api.confirmClose()</code></td>
+                  <td class="muted">渲染进程确认放行关闭（无修改、保存成功或用户选择直接退出）</td>
+                  <td class="muted"><code>main/index.ts</code></td>
+                </tr>
+                <tr>
+                  <td><code>window:cancel-close</code></td>
+                  <td><code>window.api.cancelClose()</code></td>
+                  <td class="muted">渲染进程取消本次关闭（用户在确认框中点了取消）</td>
+                  <td class="muted"><code>main/index.ts</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="section-desc" style="margin-top: 12px">
+            新增接口的标准流程：<code>main/notes.ts</code> 写业务 → <code>main/index.ts</code> 注册
+            <code>ipcMain.handle</code> → <code>preload/index.ts</code> 暴露方法 → <code>preload/index.d.ts</code>
+            补类型 → 渲染进程调用。
+          </p>
+        </section>
+
+        <!-- 7. 迭代路线建议 -->
+        <section id="roadmap">
+          <h2 class="section-title">7. 迭代路线建议</h2>
+          <ol class="roadmap">
+            <li>
+              <h4>阶段一：Markdown 预览（已完成）</h4>
+              <p>
+                markdown-it + highlight.js 已接入，编辑区输入实时渲染到右侧预览区；已转义原始 HTML、限制链接在外部打开。
+                预览增强（任务列表、本地图片、代码复制等）归入后续体验优化。
+              </p>
+            </li>
+            <li>
+              <h4>阶段二：数据安全（进行中）</h4>
+              <p>关闭窗口时的未保存保护、自动保存均已完成；剩余：外部修改冲突提示。</p>
+            </li>
+            <li>
+              <h4>阶段三：笔记管理（已完成）</h4>
+              <p>新建 / 重命名 / 删除笔记与文件夹、手动刷新文件树均已完成；后续可再考虑用 fs.watch 自动监听文件夹变化。</p>
+            </li>
+            <li>
+              <h4>阶段四：体验打磨（进行中）</h4>
+              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨已完成；剩余：应用图标与菜单栏；主题、侧栏宽度、多标签页、全文搜索。</p>
+            </li>
+            <li>
+              <h4>阶段五：进阶与发布</h4>
+              <p>双链 / 标签 / 附件图片 / 设置页；使用 electron-builder 打包 Windows 安装包并实测。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 8. 开发命令与约定 -->
+        <section id="dev">
+          <h2 class="section-title">8. 开发命令与约定</h2>
+          <pre><code>npm run dev         <span class="c"># 开发模式（Vite 热更新 + Electron 窗口）</span>
+npm run typecheck   <span class="c"># 类型检查（node 侧 + web 侧）</span>
+npm run lint        <span class="c"># ESLint 检查</span>
+npm run build       <span class="c"># 类型检查 + 生产构建</span>
+npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pre>
+          <div class="card" style="margin-top: 12px">
+            <p style="margin: 0">
+              <strong style="color: var(--text-strong)">维护约定：</strong>
+              每完成一个功能，在「已完成功能」里补充条目，并从「待办需求池」移除；有新想法先写进待办池；发现的问题记到「已知问题与技术债」；同步更新侧栏的「最后更新」日期。
+            </p>
+            <p style="margin: 8px 0 0">
+              路由约定：渲染进程只通过 <code>window.api.*</code> 访问主进程能力；文件读写只允许 <code>.md</code>；新增 IPC 时同步更新 <code>preload/index.d.ts</code> 的类型。
+            </p>
+          </div>
+        </section>
+
+        <footer>
+          <span>My Obsidian · 开发需求文档 · v0.7</span>
+          <span>最后更新：2026-12-18</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
