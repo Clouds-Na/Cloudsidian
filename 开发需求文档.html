@@ -588,6 +588,62 @@
         color: var(--muted);
       }
 
+      /* ---------- 优化点 · 我的想法 ---------- */
+      .idea-log {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .idea-empty {
+        padding: 18px 20px;
+        border: 1px dashed var(--border);
+        border-radius: var(--radius);
+        background-color: rgba(255, 255, 255, 0.02);
+        font-size: 13px;
+        line-height: 1.8;
+        color: var(--muted);
+      }
+
+      .idea-item {
+        padding: 14px 18px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .idea-item__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .idea-item__no {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .idea-item h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-strong);
+      }
+
+      .idea-item p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .idea-item .idea-item__meta {
+        font-size: 12px;
+        color: var(--dim);
+      }
+
       footer {
         margin-top: 44px;
         padding-top: 18px;
@@ -639,14 +695,15 @@
           <li><a href="#stack">2. 技术栈与结构</a></li>
           <li><a href="#done">3. 已完成功能</a></li>
           <li><a href="#todo">4. 待办需求池</a></li>
-          <li><a href="#issues">5. 已知问题与技术债</a></li>
-          <li><a href="#ipc">6. IPC 接口速查</a></li>
-          <li><a href="#roadmap">7. 迭代路线建议</a></li>
-          <li><a href="#dev">8. 开发命令与约定</a></li>
+          <li><a href="#ideas">5. 优化点 · 我的想法</a></li>
+          <li><a href="#issues">6. 已知问题与技术债</a></li>
+          <li><a href="#ipc">7. IPC 接口速查</a></li>
+          <li><a href="#roadmap">8. 迭代路线建议</a></li>
+          <li><a href="#dev">9. 开发命令与约定</a></li>
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.11 · 引导式安装包与 v1.0.0 发布
+          v0.12 · 多标签页与想法专区
           <strong style="margin-top: 8px">最后更新</strong>
           2026-12-18
         </div>
@@ -675,11 +732,11 @@
           </p>
           <div class="grid-3">
             <div class="stat stat--green">
-              <span class="stat__num">15</span>
+              <span class="stat__num">16</span>
               <span class="stat__label">已完成功能块</span>
             </div>
             <div class="stat stat--blue">
-              <span class="stat__num">9</span>
+              <span class="stat__num">8</span>
               <span class="stat__label">待办 / 候选需求</span>
             </div>
             <div class="stat stat--amber">
@@ -957,6 +1014,21 @@
               </p>
               <p class="files">涉及：electron-builder.yml · build/installer.nsh（新增）· README.md · GitHub Release v1.0.0</p>
             </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>多标签页（Ctrl+点击打开新标签）</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                顶部标签栏升级为多标签：每个标签独立保存笔记路径、名称、内容、加载 / 错误 / 未保存 / 保存中状态，当前激活标签以紫色高亮显示，未保存标签带小圆点。
+                左侧文件树普通单击仍在当前激活标签内替换笔记（当前标签有未保存修改时先自动保存，失败则中止）；按住 <code>Ctrl</code>（或 <code>Cmd</code>）点击笔记会在标签栏末尾新建标签打开，若该笔记已在某个标签中则直接激活已有标签而不重复打开；点击标签可切换，切到同一篇笔记所在标签不再发起重复读取。
+                每个标签带「×」关闭按钮：未修改直接关闭；有未保存修改时弹出「保存并关闭 / 不保存 / 取消」确认框，保存失败留在弹窗中显示错误，关闭后自动激活相邻标签，全部关闭后回到空态。
+                自动保存改为按标签独立计时（切换标签后原标签仍会在后台自动保存）；<code>Ctrl+S</code> 与菜单保存只作用于激活标签；关窗保护会检查全部标签（多个未保存时提示数量并依次保存）；切换文件夹前保存所有未保存标签并关闭全部标签；重命名 / 删除笔记或文件夹会同步更新或关闭所有受影响的标签。
+              </p>
+              <p class="files">涉及：src/renderer/src/App.vue · src/renderer/src/components/FileTreeNode.vue（select 事件带 Ctrl/Cmd 状态）</p>
+            </li>
           </ol>
         </section>
 
@@ -976,13 +1048,6 @@
                   <h4>全文搜索</h4>
                 </div>
                 <p>按标题或正文内容搜索笔记，结果列表点击可跳转到对应笔记。</p>
-              </li>
-              <li class="todo">
-                <div class="todo__top">
-                  <span class="pill pill--low">低</span>
-                  <h4>多标签页</h4>
-                </div>
-                <p>同时打开多篇笔记并在标签栏切换（当前一次只打开一篇笔记）。</p>
               </li>
               <li class="todo">
                 <div class="todo__top">
@@ -1047,9 +1112,28 @@
           </div>
         </section>
 
-        <!-- 5. 已知问题与技术债 -->
+        <!-- 5. 优化点 · 我的想法 -->
+        <section id="ideas">
+          <h2 class="section-title">5. 优化点 · 我的想法</h2>
+          <p class="section-desc">
+            这里专门记录云霄在日常使用中想到的每一个优化点 / 新点子，按提出顺序编号追加，用于后续查重、评估与排期；即使暂时不做也先记下来，避免以后重复想到。与「待办需求池」「已完成功能」重复的想法不新增条目，只在原条目补充说明。
+          </p>
+          <div class="idea-log" id="idea-log">
+            <div class="idea-empty">
+              还没有记录新的优化想法。想到什么直接告诉助手，我会先查重（对照已完成功能、待办需求池和本专区），再按编号追加到这里。
+            </div>
+          </div>
+          <div class="card" style="margin-top: 12px">
+            <p style="margin: 0">
+              <strong style="color: var(--text-strong)">记录规则：</strong>
+              每条想法记录「编号 + 日期 + 原始描述（可附场景 / 截图）+ 状态（待评估 / 计划中 / 已实现）」。同一想法重复提出时，只更新原条目的状态或补充细节，不另开新条目。
+            </p>
+          </div>
+        </section>
+
+        <!-- 6. 已知问题与技术债 -->
         <section id="issues">
-          <h2 class="section-title">5. 已知问题与技术债</h2>
+          <h2 class="section-title">6. 已知问题与技术债</h2>
           <ul class="issue-list">
             <li class="issue">
               <span class="issue__dot"></span>
@@ -1084,8 +1168,8 @@
             <li class="issue">
               <span class="issue__dot"></span>
               <div>
-                <h4>大文件夹与单笔记限制</h4>
-                <p>文件夹递归扫描是逐目录串行读取，未专门针对超大目录做懒加载 / 虚拟滚动优化；一次只打开一篇笔记，没有多标签页。</p>
+                <h4>大文件夹与超大文件性能</h4>
+                <p>文件夹递归扫描是逐目录串行读取，未专门针对超大目录做懒加载 / 虚拟滚动优化；单篇超大笔记的编辑与预览性能也未专门优化。</p>
               </div>
             </li>
             <li class="issue">
@@ -1098,9 +1182,9 @@
           </ul>
         </section>
 
-        <!-- 6. IPC 接口速查 -->
+        <!-- 7. IPC 接口速查 -->
         <section id="ipc">
-          <h2 class="section-title">6. IPC 接口速查</h2>
+          <h2 class="section-title">7. IPC 接口速查</h2>
           <p class="section-desc">
             笔记读写、管理与设置类采用请求-响应模式（渲染进程 invoke → 主进程 handle），错误以 Promise reject 返回；关窗确认、菜单命令与菜单状态同步采用事件通知（send / on，双向传递）。
           </p>
@@ -1221,9 +1305,9 @@
           </p>
         </section>
 
-        <!-- 7. 迭代路线建议 -->
+        <!-- 8. 迭代路线建议 -->
         <section id="roadmap">
-          <h2 class="section-title">7. 迭代路线建议</h2>
+          <h2 class="section-title">8. 迭代路线建议</h2>
           <ol class="roadmap">
             <li>
               <h4>阶段一：Markdown 预览（已完成）</h4>
@@ -1242,7 +1326,7 @@
             </li>
             <li>
               <h4>阶段四：体验打磨（进行中）</h4>
-              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标、应用菜单栏已完成；剩余：主题、侧栏宽度、多标签页、全文搜索。</p>
+              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标、应用菜单栏、多标签页已完成；剩余：主题、侧栏宽度、全文搜索。</p>
             </li>
             <li>
               <h4>阶段五：进阶与发布（进行中）</h4>
@@ -1251,9 +1335,9 @@
           </ol>
         </section>
 
-        <!-- 8. 开发命令与约定 -->
+        <!-- 9. 开发命令与约定 -->
         <section id="dev">
-          <h2 class="section-title">8. 开发命令与约定</h2>
+          <h2 class="section-title">9. 开发命令与约定</h2>
           <pre><code>npm run dev         <span class="c"># 开发模式（Vite 热更新 + Electron 窗口）</span>
 npm run typecheck   <span class="c"># 类型检查（node 侧 + web 侧）</span>
 npm run lint        <span class="c"># ESLint 检查</span>
@@ -1262,7 +1346,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
           <div class="card" style="margin-top: 12px">
             <p style="margin: 0">
               <strong style="color: var(--text-strong)">维护约定：</strong>
-              每完成一个功能，在「已完成功能」里补充条目，并从「待办需求池」移除；有新想法先写进待办池；发现的问题记到「已知问题与技术债」；同步更新侧栏的「最后更新」日期。
+              每完成一个功能，在「已完成功能」里补充条目，并从「待办需求池」移除；用户新想到的优化点先记录到「优化点 · 我的想法」专区（编号追加，先对照已完成功能、待办需求池与本专区查重，重复的只补充原条目）；系统性的新需求再整理进待办池；发现的问题记到「已知问题与技术债」；同步更新侧栏的「最后更新」日期。
             </p>
             <p style="margin: 8px 0 0">
               路由约定：渲染进程只通过 <code>window.api.*</code> 访问主进程能力；文件读写只允许 <code>.md</code>；新增 IPC 时同步更新 <code>preload/index.d.ts</code> 的类型。
@@ -1271,7 +1355,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>Cloudsidian · 开发需求文档 · v0.11</span>
+          <span>Cloudsidian · 开发需求文档 · v0.12</span>
           <span>最后更新：2026-12-18</span>
         </footer>
       </main>

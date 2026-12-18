@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { NoteTreeNode } from '../../../shared/types'
 
 const props = defineProps<{
@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  select: [node: NoteTreeNode]
+  select: [node: NoteTreeNode, openInNewTab: boolean]
   rename: [node: NoteTreeNode]
   delete: [node: NoteTreeNode]
   createNote: [node: NoteTreeNode]
@@ -17,12 +17,22 @@ const emit = defineEmits<{
 
 const expanded = ref(true)
 
-function handleMainClick(): void {
+const mainButtonTitle = computed(() =>
+  props.node.type === 'file'
+    ? `${props.node.path}\n按住 Ctrl 点击可在新标签页打开`
+    : props.node.path
+)
+
+function handleMainClick(event: MouseEvent): void {
   if (props.node.type === 'folder') {
     expanded.value = !expanded.value
   } else {
-    emit('select', props.node)
+    emit('select', props.node, event.ctrlKey || event.metaKey)
   }
+}
+
+function handleChildSelect(node: NoteTreeNode, openInNewTab: boolean): void {
+  emit('select', node, openInNewTab)
 }
 </script>
 
@@ -33,7 +43,12 @@ function handleMainClick(): void {
       :class="{ 'tree-row--active': node.type === 'file' && node.path === selectedPath }"
       :style="{ paddingLeft: `${8 + depth * 14}px` }"
     >
-      <button class="tree-row__main" type="button" :title="node.path" @click="handleMainClick">
+      <button
+        class="tree-row__main"
+        type="button"
+        :title="mainButtonTitle"
+        @click="handleMainClick"
+      >
         <svg
           v-if="node.type === 'folder'"
           class="tree-caret"
@@ -103,7 +118,7 @@ function handleMainClick(): void {
         :node="child"
         :depth="depth + 1"
         :selected-path="selectedPath"
-        @select="emit('select', $event)"
+        @select="handleChildSelect"
         @rename="emit('rename', $event)"
         @delete="emit('delete', $event)"
         @create-note="emit('createNote', $event)"

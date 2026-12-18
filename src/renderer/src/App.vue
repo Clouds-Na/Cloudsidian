@@ -56,7 +56,6 @@ const settings = ref<AppSettings>({
 const isSettingsOpen = ref(false)
 const isSettingsSaving = ref(false)
 const settingsError = ref<string | null>(null)
-let autoSaveTimer: number | null = null
 
 const folderPath = ref<string | null>(null)
 const noteTree = ref<NoteTreeNode[]>([])
@@ -70,17 +69,60 @@ const folderName = computed(() => {
   return parts.length > 1 ? parts[parts.length - 1] : path
 })
 
-const currentNotePath = ref<string | null>(null)
-const currentNoteName = ref<string | null>(null)
-const noteContent = ref('')
-const isLoadingNote = ref(false)
-const noteError = ref<string | null>(null)
-const isDirty = ref(false)
-const isSaving = ref(false)
-const saveError = ref<string | null>(null)
+interface NoteTab {
+  id: number
+  path: string
+  name: string
+  content: string
+  isLoading: boolean
+  error: string | null
+  isDirty: boolean
+  isSaving: boolean
+  saveError: string | null
+  requestId: number
+}
+
+const tabs = ref<NoteTab[]>([])
+const activeTabId = ref<number | null>(null)
+let tabIdSeed = 0
+let noteRequestId = 0
+const autoSaveTimers = new Map<number, number>()
+
+const activeTab = computed<NoteTab | null>(() => {
+  const id = activeTabId.value
+  if (id === null) return null
+  return tabs.value.find((tab) => tab.id === id) ?? null
+})
+
+const currentNotePath = computed(() => activeTab.value?.path ?? null)
+const currentNoteName = computed(() => activeTab.value?.name ?? null)
+const noteContent = computed({
+  get: () => activeTab.value?.content ?? '',
+  set: (value: string) => {
+    if (activeTab.value) {
+      activeTab.value.content = value
+    }
+  }
+})
+const isLoadingNote = computed(() => activeTab.value?.isLoading ?? false)
+const noteError = computed(() => activeTab.value?.error ?? null)
+const isDirty = computed(() => activeTab.value?.isDirty ?? false)
+const isSaving = computed(() => activeTab.value?.isSaving ?? false)
+const saveError = computed(() => activeTab.value?.saveError ?? null)
+const dirtyTabs = computed(() => tabs.value.filter((tab) => tab.isDirty))
+const closeDialogDescription = computed(() => {
+  const dirty = dirtyTabs.value
+  if (dirty.length <= 1) {
+    const name = dirty[0]?.name ?? currentNoteName.value ?? ''
+    return `当前笔记「${name}」还有未保存的修改，关闭窗口前要保存吗？`
+  }
+  return `有 ${dirty.length} 个标签页存在未保存的修改，关闭窗口前要保存吗？`
+})
+
 const showCloseDialog = ref(false)
 const isCloseSaving = ref(false)
-let noteRequestId = 0
+const closingTab = ref<NoteTab | null>(null)
+const isTabCloseSaving = ref(false)
 
 async function loadNotes(rootPath: string): Promise<void> {
   isScanning.value = true
@@ -95,51 +137,127 @@ async function loadNotes(rootPath: string): Promise<void> {
   }
 }
 
-function resetCurrentNote(): void {
-  clearAutoSaveTimer()
-  noteRequestId++
-  currentNotePath.value = null
-  currentNoteName.value = null
-  noteContent.value = ''
-  noteError.value = null
-  isDirty.value = false
-  saveError.value = null
-  isLoadingNote.value = false
+function clearAutoSaveTimer(tabId: number): void {
+  const timer = autoSaveTimers.get(tabId)
+  if (timer !== undefined) {
+    window.clearTimeout(timer)
+    autoSaveTimers.delete(tabId)
+  }
 }
 
-async function saveCurrentNote(): Promise<void> {
-  const path = currentNotePath.value
-  if (!path || !isDirty.value || isSaving.value) return
+function clearAllAutoSaveTimers(): void {
+  for (const timer of autoSaveTimers.values()) {
+    window.clearTimeout(timer)
+  }
+  autoSaveTimers.clear()
+}
 
-  clearAutoSaveTimer()
-  const contentToSave = noteContent.value
-  isSaving.value = true
-  saveError.value = null
+function scheduleAutoSave(tab: NoteTab): void {
+  clearAutoSaveTimer(tab.id)
+  if (!settings.value.autoSave || !tab.isDirty) return
+
+  const timer = window.setTimeout(() => {
+    autoSaveTimers.delete(tab.id)
+    if (!tabs.value.includes(tab) || !settings.value.autoSave || !tab.isDirty) return
+    if (tab.isLoading || tab.isSaving) {
+      scheduleAutoSave(tab)
+      return
+    }
+    void saveTab(tab)
+  }, AUTO_SAVE_DELAY)
+  autoSaveTimers.set(tab.id, timer)
+}
+
+function scheduleAutoSaveForDirtyTabs(): void {
+  for (const tab of tabs.value) {
+    if (tab.isDirty) scheduleAutoSave(tab)
+  }
+}
+
+function resetAllTabs(): void {
+  clearAllAutoSaveTimers()
+  closingTab.value = null
+  showCloseDialog.value = false
+  tabs.value = []
+  activeTabId.value = null
+}
+
+async function saveTab(tab: NoteTab): Promise<void> {
+  if (!tabs.value.includes(tab) || !tab.isDirty || tab.isSaving || tab.isLoading) return
+
+  clearAutoSaveTimer(tab.id)
+  const contentToSave = tab.content
+  const path = tab.path
+  tab.isSaving = true
+  tab.saveError = null
 
   try {
     await window.api.saveNote(path, contentToSave)
-    if (currentNotePath.value === path) {
-      isDirty.value = noteContent.value !== contentToSave
+    if (tabs.value.includes(tab)) {
+      tab.isDirty = tab.content !== contentToSave
     }
   } catch (error) {
-    if (currentNotePath.value === path) {
-      saveError.value = getErrorMessage(error, '保存笔记失败')
+    if (tabs.value.includes(tab)) {
+      tab.saveError = getErrorMessage(error, '保存笔记失败')
     }
   } finally {
-    isSaving.value = false
+    tab.isSaving = false
+  }
+}
+
+async function saveActiveTab(): Promise<void> {
+  const tab = activeTab.value
+  if (tab) await saveTab(tab)
+}
+
+async function saveAllDirtyTabs(): Promise<boolean> {
+  let allSaved = true
+  let firstFailed: NoteTab | null = null
+  for (const tab of [...tabs.value]) {
+    if (!tab.isDirty) continue
+    await saveTab(tab)
+    if (tab.isDirty) {
+      allSaved = false
+      if (!firstFailed) firstFailed = tab
+    }
+  }
+  if (!allSaved && firstFailed) {
+    activeTabId.value = firstFailed.id
+  }
+  return allSaved
+}
+
+async function loadTabContent(tab: NoteTab): Promise<void> {
+  const requestId = ++noteRequestId
+  tab.requestId = requestId
+  tab.isLoading = true
+  tab.error = null
+  tab.isDirty = false
+  tab.saveError = null
+  tab.content = ''
+
+  try {
+    const content = await window.api.readNote(tab.path)
+    if (!tabs.value.includes(tab) || tab.requestId !== requestId) return
+    tab.content = content
+  } catch (error) {
+    if (!tabs.value.includes(tab) || tab.requestId !== requestId) return
+    tab.content = ''
+    tab.error = getErrorMessage(error, '读取笔记失败')
+  } finally {
+    if (tabs.value.includes(tab) && tab.requestId === requestId) {
+      tab.isLoading = false
+    }
   }
 }
 
 async function handleChooseFolder(): Promise<void> {
-  if (isDirty.value) {
-    await saveCurrentNote()
-    if (isDirty.value) return
-  }
+  if (!(await saveAllDirtyTabs())) return
 
   const selectedPath = await window.api.openFolder()
   if (selectedPath) {
     folderPath.value = selectedPath
-    resetCurrentNote()
+    resetAllTabs()
     try {
       settings.value = await window.api.updateSettings({ lastFolder: selectedPath })
     } catch (error) {
@@ -149,36 +267,44 @@ async function handleChooseFolder(): Promise<void> {
   }
 }
 
-async function handleSelectNote(node: NoteTreeNode): Promise<void> {
-  if (node.path === currentNotePath.value) return
-
-  if (isDirty.value) {
-    await saveCurrentNote()
-    if (isDirty.value) return
+async function handleSelectNote(node: NoteTreeNode, openInNewTab = false): Promise<void> {
+  const existing = tabs.value.find((tab) => tab.path === node.path)
+  if (existing) {
+    activateTab(existing.id)
+    return
   }
 
-  clearAutoSaveTimer()
-  const requestId = ++noteRequestId
-  currentNotePath.value = node.path
-  currentNoteName.value = node.name
-  isLoadingNote.value = true
-  noteError.value = null
-  saveError.value = null
-  isDirty.value = false
+  let targetTab: NoteTab
+  const current = activeTab.value
 
-  try {
-    const content = await window.api.readNote(node.path)
-    if (requestId !== noteRequestId) return
-    noteContent.value = content
-  } catch (error) {
-    if (requestId !== noteRequestId) return
-    noteContent.value = ''
-    noteError.value = getErrorMessage(error, '读取笔记失败')
-  } finally {
-    if (requestId === noteRequestId) {
-      isLoadingNote.value = false
+  if (openInNewTab || !current) {
+    const tab: NoteTab = {
+      id: ++tabIdSeed,
+      path: node.path,
+      name: node.name,
+      content: '',
+      isLoading: true,
+      error: null,
+      isDirty: false,
+      isSaving: false,
+      saveError: null,
+      requestId: 0
     }
+    tabs.value.push(tab)
+    targetTab = tabs.value[tabs.value.length - 1]
+    activeTabId.value = targetTab.id
+  } else {
+    if (current.isDirty) {
+      await saveTab(current)
+      if (current.isDirty) return
+    }
+    clearAutoSaveTimer(current.id)
+    targetTab = current
+    targetTab.path = node.path
+    targetTab.name = node.name
   }
+
+  await loadTabContent(targetTab)
 }
 
 async function refreshNotes(): Promise<void> {
@@ -232,13 +358,13 @@ function closeInputDialog(): void {
 }
 
 function handleEntryRenamed(oldPath: string, renamed: EntryInfo): void {
-  const current = currentNotePath.value
-  if (!current) return
-  if (current === oldPath) {
-    currentNotePath.value = renamed.path
-    currentNoteName.value = renamed.name
-  } else if (current.startsWith(oldPath + '\\') || current.startsWith(oldPath + '/')) {
-    currentNotePath.value = renamed.path + current.slice(oldPath.length)
+  for (const tab of tabs.value) {
+    if (tab.path === oldPath) {
+      tab.path = renamed.path
+      tab.name = renamed.name
+    } else if (tab.path.startsWith(oldPath + '\\') || tab.path.startsWith(oldPath + '/')) {
+      tab.path = renamed.path + tab.path.slice(oldPath.length)
+    }
   }
 }
 
@@ -277,68 +403,124 @@ async function submitInputDialog(): Promise<void> {
   }
 }
 
+function closeTabsUnderPath(targetPath: string, isFolder: boolean): void {
+  const oldTabs = tabs.value
+  const activeIndex = oldTabs.findIndex((tab) => tab.id === activeTabId.value)
+  const isUnderTarget = (tab: NoteTab): boolean => {
+    if (tab.path === targetPath) return true
+    if (!isFolder) return false
+    return tab.path.startsWith(targetPath + '\\') || tab.path.startsWith(targetPath + '/')
+  }
+  const keep = oldTabs.filter((tab) => !isUnderTarget(tab))
+  if (keep.length === oldTabs.length) return
+
+  for (const tab of oldTabs) {
+    if (!keep.includes(tab)) {
+      clearAutoSaveTimer(tab.id)
+      if (closingTab.value?.id === tab.id) closingTab.value = null
+    }
+  }
+  tabs.value = keep
+  if (activeTabId.value !== null && !keep.some((tab) => tab.id === activeTabId.value)) {
+    const nextIndex = Math.min(Math.max(activeIndex, 0), keep.length - 1)
+    activeTabId.value = keep.length === 0 ? null : keep[nextIndex].id
+  }
+}
+
 async function handleDeleteEntry(node: NoteTreeNode): Promise<void> {
   treeError.value = null
   try {
     const deleted = await window.api.deleteEntry(node.path, node.type)
     if (!deleted) return
-    const current = currentNotePath.value
-    if (
-      current &&
-      (current === node.path ||
-        current.startsWith(node.path + '\\') ||
-        current.startsWith(node.path + '/'))
-    ) {
-      resetCurrentNote()
-    }
+    closeTabsUnderPath(node.path, node.type === 'folder')
     await refreshNotes()
   } catch (error) {
     treeError.value = getErrorMessage(error, '删除失败')
   }
 }
 
+function activateTab(tabId: number): void {
+  if (activeTabId.value === tabId) return
+  if (tabs.value.some((tab) => tab.id === tabId)) {
+    activeTabId.value = tabId
+  }
+}
+
+function closeTab(tabId: number): void {
+  const index = tabs.value.findIndex((tab) => tab.id === tabId)
+  if (index === -1) return
+
+  clearAutoSaveTimer(tabId)
+  const oldTabs = tabs.value
+  const keep = oldTabs.filter((tab) => tab.id !== tabId)
+  tabs.value = keep
+  if (activeTabId.value === tabId) {
+    if (keep.length === 0) {
+      activeTabId.value = null
+    } else {
+      const nextIndex = Math.min(index, keep.length - 1)
+      activeTabId.value = keep[nextIndex].id
+    }
+  }
+}
+
+function requestCloseTab(tab: NoteTab): void {
+  if (tab.isDirty) {
+    clearAutoSaveTimer(tab.id)
+    closingTab.value = tab
+    return
+  }
+  closeTab(tab.id)
+}
+
+async function handleTabCloseSave(): Promise<void> {
+  const tab = closingTab.value
+  if (!tab || isTabCloseSaving.value) return
+  isTabCloseSaving.value = true
+  await saveTab(tab)
+  isTabCloseSaving.value = false
+  if (!tab.isDirty) {
+    closingTab.value = null
+    closeTab(tab.id)
+  }
+}
+
+function handleTabCloseDiscard(): void {
+  const tab = closingTab.value
+  if (!tab || isTabCloseSaving.value) return
+  closingTab.value = null
+  closeTab(tab.id)
+}
+
+function handleTabCloseCancel(): void {
+  const tab = closingTab.value
+  if (!tab || isTabCloseSaving.value) return
+  closingTab.value = null
+  scheduleAutoSave(tab)
+}
+
 function handleContentInput(): void {
-  isDirty.value = true
-  saveError.value = null
-  scheduleAutoSave()
+  const tab = activeTab.value
+  if (!tab) return
+  tab.isDirty = true
+  tab.saveError = null
+  scheduleAutoSave(tab)
 }
 
 function handleKeydown(event: KeyboardEvent): void {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault()
     if (!isLoadingNote.value) {
-      void saveCurrentNote()
+      void saveActiveTab()
     }
   }
-}
-
-function clearAutoSaveTimer(): void {
-  if (autoSaveTimer !== null) {
-    window.clearTimeout(autoSaveTimer)
-    autoSaveTimer = null
-  }
-}
-
-function scheduleAutoSave(): void {
-  clearAutoSaveTimer()
-  if (!settings.value.autoSave || !isDirty.value || !currentNotePath.value) return
-
-  autoSaveTimer = window.setTimeout(() => {
-    autoSaveTimer = null
-    if (!settings.value.autoSave || !isDirty.value) return
-    if (isLoadingNote.value || isSaving.value) {
-      scheduleAutoSave()
-      return
-    }
-    void saveCurrentNote()
-  }, AUTO_SAVE_DELAY)
 }
 
 async function loadSettings(): Promise<void> {
   try {
     settings.value = await window.api.getSettings()
-    if (settings.value.autoSave && isDirty.value) {
-      scheduleAutoSave()
+    if (settings.value.autoSave) {
+      scheduleAutoSaveForDirtyTabs()
     }
     const lastFolder = settings.value.lastFolder
     if (lastFolder && !folderPath.value) {
@@ -373,9 +555,9 @@ async function handleToggleAutoSave(event: Event): Promise<void> {
     const updated = await window.api.updateSettings({ autoSave: nextAutoSave })
     settings.value = updated
     if (updated.autoSave) {
-      scheduleAutoSave()
+      scheduleAutoSaveForDirtyTabs()
     } else {
-      clearAutoSaveTimer()
+      clearAllAutoSaveTimers()
     }
   } catch (error) {
     target.checked = settings.value.autoSave
@@ -386,8 +568,8 @@ async function handleToggleAutoSave(event: Event): Promise<void> {
 }
 
 function handleCloseRequested(): void {
-  clearAutoSaveTimer()
-  if (!isDirty.value) {
+  clearAllAutoSaveTimers()
+  if (dirtyTabs.value.length === 0) {
     window.api.confirmClose()
     return
   }
@@ -397,9 +579,9 @@ function handleCloseRequested(): void {
 async function handleCloseSaveAndExit(): Promise<void> {
   if (isCloseSaving.value || isSaving.value) return
   isCloseSaving.value = true
-  await saveCurrentNote()
+  const allSaved = await saveAllDirtyTabs()
   isCloseSaving.value = false
-  if (!isDirty.value) {
+  if (allSaved) {
     showCloseDialog.value = false
     window.api.confirmClose()
   }
@@ -407,7 +589,7 @@ async function handleCloseSaveAndExit(): Promise<void> {
 
 function handleCloseDiscard(): void {
   if (isCloseSaving.value) return
-  clearAutoSaveTimer()
+  clearAllAutoSaveTimers()
   showCloseDialog.value = false
   window.api.confirmClose()
 }
@@ -416,7 +598,7 @@ function handleCloseCancel(): void {
   if (isCloseSaving.value) return
   showCloseDialog.value = false
   window.api.cancelClose()
-  scheduleAutoSave()
+  scheduleAutoSaveForDirtyTabs()
 }
 
 function handleMenuAction(action: MenuAction): void {
@@ -431,7 +613,7 @@ function handleMenuAction(action: MenuAction): void {
       if (folderPath.value) openCreateDialog('folder', folderPath.value)
       break
     case 'save':
-      if (!isLoadingNote.value) void saveCurrentNote()
+      if (!isLoadingNote.value) void saveActiveTab()
       break
     case 'open-settings':
       openSettings()
@@ -464,7 +646,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
   window.api.offCloseRequested()
   window.api.offMenuAction()
-  clearAutoSaveTimer()
+  clearAllAutoSaveTimers()
 })
 </script>
 
@@ -565,11 +747,34 @@ onUnmounted(() => {
 
       <main class="main-area">
         <div class="tab-bar">
-          <div v-if="currentNoteName" class="tab-item">
-            <span class="tab-name">{{ currentNoteName }}</span>
-            <span v-if="isDirty" class="tab-dot" title="有未保存的修改"></span>
+          <div
+            v-for="tab in tabs"
+            :key="tab.id"
+            class="tab-item"
+            :class="{ 'tab-item--active': tab.id === activeTabId }"
+          >
+            <button
+              class="tab-item__main"
+              type="button"
+              :title="tab.path"
+              @click="activateTab(tab.id)"
+            >
+              <span class="tab-name">{{ tab.name }}</span>
+              <span v-if="tab.isDirty" class="tab-dot" title="有未保存的修改"></span>
+            </button>
+            <button
+              class="tab-item__close"
+              type="button"
+              title="关闭标签"
+              aria-label="关闭标签"
+              @click="requestCloseTab(tab)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 7 10 10M17 7 7 17" />
+              </svg>
+            </button>
           </div>
-          <span v-else class="tab-empty">未打开笔记</span>
+          <span v-if="tabs.length === 0" class="tab-empty">未打开笔记</span>
         </div>
 
         <div class="panes">
@@ -726,9 +931,7 @@ onUnmounted(() => {
     >
       <div class="close-dialog">
         <h2 id="close-dialog-title" class="close-dialog__title">有未保存的修改</h2>
-        <p class="close-dialog__desc">
-          当前笔记「{{ currentNoteName }}」还有未保存的修改，关闭窗口前要保存吗？
-        </p>
+        <p class="close-dialog__desc">{{ closeDialogDescription }}</p>
         <p v-if="saveError" class="close-dialog__error">保存失败：{{ saveError }}</p>
         <div class="close-dialog__actions">
           <button
@@ -752,6 +955,50 @@ onUnmounted(() => {
             type="button"
             :disabled="isCloseSaving"
             @click="handleCloseCancel"
+          >
+            取消
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="closingTab"
+      class="close-dialog__overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tab-close-dialog-title"
+    >
+      <div class="close-dialog">
+        <h2 id="tab-close-dialog-title" class="close-dialog__title">有未保存的修改</h2>
+        <p class="close-dialog__desc">
+          笔记「{{ closingTab.name }}」还有未保存的修改，关闭标签前要保存吗？
+        </p>
+        <p v-if="closingTab.saveError" class="close-dialog__error">
+          保存失败：{{ closingTab.saveError }}
+        </p>
+        <div class="close-dialog__actions">
+          <button
+            class="dialog-button dialog-button--primary"
+            type="button"
+            :disabled="isTabCloseSaving"
+            @click="handleTabCloseSave"
+          >
+            {{ isTabCloseSaving ? '保存中…' : '保存并关闭' }}
+          </button>
+          <button
+            class="dialog-button dialog-button--danger"
+            type="button"
+            :disabled="isTabCloseSaving"
+            @click="handleTabCloseDiscard"
+          >
+            不保存
+          </button>
+          <button
+            class="dialog-button"
+            type="button"
+            :disabled="isTabCloseSaving"
+            @click="handleTabCloseCancel"
           >
             取消
           </button>
@@ -949,22 +1196,62 @@ onUnmounted(() => {
   flex: none;
   display: flex;
   align-items: center;
+  gap: 6px;
   height: 38px;
-  padding: 0 12px;
+  padding: 0 10px;
   background-color: #202020;
   border-bottom: 1px solid #2e2e2e;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tab-bar::-webkit-scrollbar {
+  height: 0;
 }
 
 .tab-item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  max-width: 240px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: #262626;
+  color: #b8b8b8;
+  font-size: 13px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.tab-item:hover {
+  background-color: #2e2e2e;
+  color: #e0e0e0;
+}
+
+.tab-item--active,
+.tab-item--active:hover {
+  border-color: #4a4266;
+  background-color: #332d52;
+  color: #f0f0f0;
+}
+
+.tab-item__main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 260px;
-  padding: 5px 12px;
-  border-radius: 6px;
-  background-color: #2c2c2c;
-  color: #e6e6e6;
-  font-size: 13px;
+  height: 100%;
+  padding: 0 4px 0 12px;
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
 }
 
 .tab-name {
@@ -981,7 +1268,39 @@ onUnmounted(() => {
   background-color: #e5b567;
 }
 
+.tab-item__close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 3px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #8a8a8a;
+  cursor: pointer;
+}
+
+.tab-item__close svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-item__close:hover {
+  background-color: #4a3535;
+  color: #e08a8a;
+}
+
 .tab-empty {
+  padding: 0 4px;
   font-size: 13px;
   color: #6f6f6f;
 }
