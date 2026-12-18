@@ -703,9 +703,9 @@
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.13 · 状态栏文件路径显示
+          v0.14 · v2.0.0 规划（Live Preview）
           <strong style="margin-top: 8px">最后更新</strong>
-          2026-12-18
+          2026-12-19
         </div>
       </nav>
 
@@ -719,7 +719,8 @@
           <ul class="chips">
             <li><strong>形态</strong>：Electron 桌面应用（Windows 优先）</li>
             <li><strong>技术栈</strong>：Electron + Vue 3 + TypeScript + electron-vite</li>
-            <li><strong>状态</strong>：v1.0.0 已发布到 GitHub</li>
+            <li><strong>状态</strong>：v1.0.0 已发布到 GitHub · 当前代码基线 v1.1.0</li>
+            <li><strong>下一里程碑</strong>：v2.0.0 单编辑区 Live Preview（CodeMirror 6，计划中）</li>
             <li><strong>仓库</strong>：github.com/Clouds-Na/Cloudsidian</li>
           </ul>
         </header>
@@ -736,7 +737,7 @@
               <span class="stat__label">已完成功能块</span>
             </div>
             <div class="stat stat--blue">
-              <span class="stat__num">8</span>
+              <span class="stat__num">9</span>
               <span class="stat__label">待办 / 候选需求</span>
             </div>
             <div class="stat stat--amber">
@@ -749,6 +750,7 @@
             选择本地文件夹 → 递归扫描并显示 Markdown 文件树 → 点击笔记读取内容 → 编辑并
             <code>Ctrl/Cmd+S</code> 保存回磁盘 → 右侧实时 Markdown 预览；支持新建 / 重命名 / 删除笔记与文件夹（删除进系统回收站）及手动刷新文件树；
             关闭窗口时若有未保存修改，会弹出「保存并退出 / 直接退出 / 取消」确认框；应用内「设置」弹窗可开关自动保存（默认关闭，设置持久化到 <code>userData/settings.json</code>）；启动时自动恢复上次打开的文件夹，以及上次关闭时的窗口大小、位置与最大化状态。
+            下一大版本 <strong style="color: var(--text-strong)">v2.0.0</strong> 计划把编辑区与预览区合并为单一的 Live Preview 编辑区（CodeMirror 6，规划中，详见「5. 优化点 · 我的想法」#2）。
           </div>
         </section>
 
@@ -1052,6 +1054,23 @@
 
           <div class="todo-group">
             <h3 class="todo-group__title">
+              <span class="pill pill--high">高优先级</span> v2.0.0 大版本（计划中）
+            </h3>
+            <ul class="todo-list">
+              <li class="todo">
+                <div class="todo__top">
+                  <span class="pill pill--high">高</span>
+                  <h4>v2.0.0：合并编辑区与预览区，实现 Live Preview 单编辑区（CodeMirror 6）</h4>
+                </div>
+                <p>
+                  把当前「左侧编辑区 + 右侧预览区」合并为一个编辑区，实现 Obsidian 同款 Live Preview：普通状态呈现渲染效果，光标进入某行 / 某个块时露出 Markdown 源码（如 <code>##</code>、代码围栏），移出后恢复渲染态；技术路线采用 <strong style="color: var(--text-strong)">CodeMirror 6 自建</strong>（<code>@codemirror/lang-markdown</code> + Lezer 解析树 + 装饰层 / Widget），边学边做、缓慢推进，各元素逐个实现。详见「5. 优化点 · 我的想法」#2 与「8. 迭代路线建议」。
+                </p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="todo-group">
+            <h3 class="todo-group__title">
               <span class="pill pill--mid">中优先级</span> 体验增强
             </h3>
             <ul class="todo-list">
@@ -1067,7 +1086,7 @@
                   <span class="pill pill--low">低</span>
                   <h4>主题与布局可调</h4>
                 </div>
-                <p>浅色 / 深色主题切换；侧边栏宽度可拖拽调整；编辑与预览的分屏比例或显示模式可切换。</p>
+                <p>浅色 / 深色主题切换；侧边栏宽度可拖拽调整；显示模式（如 Live Preview / 源码 / 阅读视图）归入 v2.0.0 单编辑区规划后再细化。</p>
               </li>
               <li class="todo">
                 <div class="todo__top">
@@ -1149,6 +1168,28 @@
               </p>
               <p class="idea-item__meta">
                 实现记录：v0.13 已实现（见「已完成功能」第 17 块）；设置项 <code>showFilePath</code> 默认开启，可在设置弹窗中关闭。
+              </p>
+            </div>
+            <div class="idea-item">
+              <div class="idea-item__head">
+                <span class="idea-item__no">#2</span>
+                <h4>合并编辑区与预览区，实现 Obsidian 同款 Live Preview 单编辑区（v2.0.0 大版本）</h4>
+                <span class="pill pill--mid">计划中</span>
+              </div>
+              <p class="idea-item__meta">
+                记录日期：2026-12-19 · 来源：用户口述 + Obsidian 截图（标题结合态、代码块聚焦显源） · 目标版本：v2.0.0（超大型版本更新）
+              </p>
+              <p>
+                把当前左右分栏的「编辑区 + 预览区」合并成一个类似 Obsidian 的单一编辑区（Live Preview / 实时预览）：普通状态下内容呈渲染效果（标题、表格、代码块等的样式直接显示，代码围栏等源码符号隐藏）；光标进入某一行或某个块时露出对应的 Markdown 源码符号（例如 <code>##</code>、<code>```</code>），形成「渲染样式 + 源码」的结合态，光标移出后恢复渲染态。取消右侧独立的预览区。
+              </p>
+              <p class="idea-item__meta">
+                技术路线（已确认）：采用 <strong style="color: var(--text-strong)">CodeMirror 6 自建</strong>（与 Obsidian 同路线），使用 <code>@codemirror/lang-markdown</code> 与 Lezer 解析树，通过装饰层（Decoration：文本样式 / 隐藏语法符号 / Widget 替换渲染块）实现聚焦显源；现有 <code>markdown-it</code>、<code>highlight.js</code> 可用于 Widget 渲染。需要替换现有 <code>textarea</code> + <code>v-html</code> 的编辑器内核。
+              </p>
+              <p class="idea-item__meta">
+                推进方式（已确认）：边学边做、缓慢推进 —— 先系统学习 CodeMirror 6 是什么、怎么用、核心概念（EditorState / EditorView / Extension / Transaction / Decoration / Lezer 等），每学一块实践一块；功能按元素逐个实现（基础标题 / 加粗 / 引用 / 列表 / 链接 / 行内代码 → 代码块 → 表格 → 任务列表 / 图片等），每项仍遵循「先复述确认、再实现」的协作流程；从 <code>v1.1.0</code> 基线出发，范围大时可开开发分支（如 <code>feat/v2</code>）。
+              </p>
+              <p class="idea-item__meta">
+                查重说明：与待办需求池「主题与布局可调」里提到的分屏比例 / 显示模式部分相关，但本条是合并为单编辑区的核心编辑器重构、目标是 v2.0.0 大版本，因此单独记为 #2。
               </p>
             </div>
           </div>
@@ -1337,6 +1378,14 @@
         <!-- 8. 迭代路线建议 -->
         <section id="roadmap">
           <h2 class="section-title">8. 迭代路线建议</h2>
+          <div class="card" style="margin-bottom: 16px">
+            <p style="margin: 0">
+              <strong style="color: var(--text-strong)">下一大版本 · v2.0.0（计划中）：单编辑区 Live Preview（CodeMirror 6）</strong>
+            </p>
+            <p style="margin: 8px 0 0">
+              目标：合并编辑区与预览区，实现 Obsidian 同款 Live Preview（见「5. 优化点 · 我的想法」#2）。推进节奏为「边学边做、缓慢推进」：先讲清 CodeMirror 6 的概念与用法，再按元素逐个实现基础 Markdown 渲染、聚焦显源、代码块、表格、任务列表 / 图片等；从 <code>v1.1.0</code> 基线出发，必要时开开发分支（如 <code>feat/v2</code>）。
+            </p>
+          </div>
           <ol class="roadmap">
             <li>
               <h4>阶段一：Markdown 预览（已完成）</h4>
@@ -1384,8 +1433,8 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>Cloudsidian · 开发需求文档 · v0.13</span>
-          <span>最后更新：2026-12-18</span>
+          <span>Cloudsidian · 开发需求文档 · v0.14</span>
+          <span>最后更新：2026-12-19</span>
         </footer>
       </main>
     </div>
