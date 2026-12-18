@@ -646,7 +646,7 @@
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.10 · 应用菜单栏
+          v0.11 · 引导式安装包与 v1.0.0 发布
           <strong style="margin-top: 8px">最后更新</strong>
           2026-12-18
         </div>
@@ -675,11 +675,11 @@
           </p>
           <div class="grid-3">
             <div class="stat stat--green">
-              <span class="stat__num">14</span>
+              <span class="stat__num">15</span>
               <span class="stat__label">已完成功能块</span>
             </div>
             <div class="stat stat--blue">
-              <span class="stat__num">10</span>
+              <span class="stat__num">9</span>
               <span class="stat__label">待办 / 候选需求</span>
             </div>
             <div class="stat stat--amber">
@@ -943,6 +943,20 @@
               </p>
               <p class="files">涉及：main/menu.ts（新增）· main/index.ts · preload/index.ts · preload/index.d.ts · shared/types.ts（MenuAction、MenuState）· App.vue · README.md</p>
             </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>Windows 引导式安装包与 v1.0.0 发布</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                <code>electron-builder.yml</code> 的 <code>nsis</code> 配置改为引导式安装：<code>oneClick: false</code>、<code>allowToChangeInstallationDirectory: true</code>、<code>perMachine: false</code>（向导中可选择仅当前用户 / 所有用户）、<code>runAfterFinish: true</code>、<code>installerLanguages</code> 支持 <code>zh_CN</code> / <code>en_US</code>；桌面 / 开始菜单快捷方式交由自定义脚本控制。
+                新增 <code>build/installer.nsh</code>：通过 <code>customPageAfterChangeDir</code> 与 nsDialogs 在安装目录页之后插入「选择附加任务」页面，提供「创建桌面快捷方式」（默认勾选）、「创建开始菜单快捷方式」（默认勾选）、「开机时自动启动 Cloudsidian」（默认不勾选，写入 <code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code>）；<code>customInstall</code> 按勾选结果创建 / 清理快捷方式与自启项，<code>customUnInstall</code> 卸载时清除自启项和快捷方式（不删除笔记与用户数据）。
+                产出 <code>dist/cloudsidian-1.0.0-setup.exe</code>（x64，约 115.8 MB，未代码签名），本地实测安装 / 卸载与各选项均正常；已推送代码、将 <code>v1.0.0</code> 标签移动到最终发布提交，并在 GitHub 创建 <code>v1.0.0</code> Release 上传安装包。
+              </p>
+              <p class="files">涉及：electron-builder.yml · build/installer.nsh（新增）· README.md · GitHub Release v1.0.0</p>
+            </li>
           </ol>
         </section>
 
@@ -1029,15 +1043,6 @@
                 </div>
                 <p>在现有设置弹窗上继续增加主题、语言、字体大小、自动保存延迟、默认文件夹等偏好设置。</p>
               </li>
-              <li class="todo">
-                <div class="todo__top">
-                  <span class="pill pill--idea">想法</span>
-                  <h4>打包发布</h4>
-                </div>
-                <p>
-                  使用 <code>npm run build:win</code> 生成 Windows 安装包并验证安装 / 卸载、图标、应用名；自动更新（electron-updater）为可选项。
-                </p>
-              </li>
             </ul>
           </div>
         </section>
@@ -1081,6 +1086,13 @@
               <div>
                 <h4>大文件夹与单笔记限制</h4>
                 <p>文件夹递归扫描是逐目录串行读取，未专门针对超大目录做懒加载 / 虚拟滚动优化；一次只打开一篇笔记，没有多标签页。</p>
+              </div>
+            </li>
+            <li class="issue">
+              <span class="issue__dot"></span>
+              <div>
+                <h4>安装包未做代码签名</h4>
+                <p>未配置代码签名证书，Windows SmartScreen 可能提示「未知发布者」，需要用户点击「更多信息 → 仍要运行」；如后续正式分发可考虑购买证书签名。</p>
               </div>
             </li>
           </ul>
@@ -1233,8 +1245,8 @@
               <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标、应用菜单栏已完成；剩余：主题、侧栏宽度、多标签页、全文搜索。</p>
             </li>
             <li>
-              <h4>阶段五：进阶与发布</h4>
-              <p>双链 / 标签 / 附件图片 / 设置页；使用 electron-builder 打包 Windows 安装包并实测。</p>
+              <h4>阶段五：进阶与发布（进行中）</h4>
+              <p>Windows 引导式安装包已打包实测并发布 v1.0.0；双链 / 标签 / 附件图片 / 设置扩展等进阶功能待做。</p>
             </li>
           </ol>
         </section>
@@ -1259,7 +1271,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>Cloudsidian · 开发需求文档 · v0.10</span>
+          <span>Cloudsidian · 开发需求文档 · v0.11</span>
           <span>最后更新：2026-12-18</span>
         </footer>
       </main>

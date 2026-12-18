@@ -19,7 +19,15 @@ nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: false
+  createStartMenuShortcut: false
+  runAfterFinish: true
+  installerLanguages:
+    - zh_CN
+    - en_US
 mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:

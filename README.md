@@ -27,6 +27,16 @@
 | Markdown | markdown-it 15、highlight.js 11             |
 | 工程化   | ESLint、Prettier、vue-tsc、electron-builder |
 
+## 下载安装（Windows）
+
+前往 [Releases](https://github.com/Clouds-Na/Cloudsidian/releases) 下载安装包 `cloudsidian-1.0.0-setup.exe`，双击运行**引导式安装程序**：
+
+- 可选择安装范围（仅当前用户 / 所有用户）与安装位置；
+- 可勾选是否创建桌面快捷方式、开始菜单快捷方式、开机自动启动；
+- 安装包暂未做代码签名，若出现 SmartScreen「未知发布者」提示，请选择「更多信息 → 仍要运行」。
+
+笔记数据全部保存在你自行选择的本地文件夹中，卸载应用不会删除笔记文件。
+
 ## 快速开始
 
 环境要求：Node.js 22+（开发时使用 Node 24）、npm。
