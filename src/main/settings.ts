@@ -5,6 +5,7 @@ import type { AppSettings, WindowBounds } from '../shared/types'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   autoSave: false,
+  showFilePath: true,
   lastFolder: '',
   windowBounds: null,
   windowMaximized: false
@@ -40,6 +41,10 @@ function normalizeSettings(value: unknown): AppSettings {
 
   return {
     autoSave: typeof source.autoSave === 'boolean' ? source.autoSave : DEFAULT_SETTINGS.autoSave,
+    showFilePath:
+      typeof source.showFilePath === 'boolean'
+        ? source.showFilePath
+        : DEFAULT_SETTINGS.showFilePath,
     lastFolder:
       typeof source.lastFolder === 'string' ? source.lastFolder : DEFAULT_SETTINGS.lastFolder,
     windowBounds: normalizeBounds(source.windowBounds),

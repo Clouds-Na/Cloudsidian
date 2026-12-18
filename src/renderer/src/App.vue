@@ -49,6 +49,7 @@ const inputDialog = ref<InputDialogState>(createEmptyInputDialog())
 const AUTO_SAVE_DELAY = 1000
 const settings = ref<AppSettings>({
   autoSave: false,
+  showFilePath: true,
   lastFolder: '',
   windowBounds: null,
   windowMaximized: false
@@ -567,6 +568,22 @@ async function handleToggleAutoSave(event: Event): Promise<void> {
   }
 }
 
+async function handleToggleShowFilePath(event: Event): Promise<void> {
+  const target = event.target as HTMLInputElement
+  const nextValue = target.checked
+  isSettingsSaving.value = true
+  settingsError.value = null
+
+  try {
+    settings.value = await window.api.updateSettings({ showFilePath: nextValue })
+  } catch (error) {
+    target.checked = settings.value.showFilePath
+    settingsError.value = getErrorMessage(error, '保存设置失败')
+  } finally {
+    isSettingsSaving.value = false
+  }
+}
+
 function handleCloseRequested(): void {
   clearAllAutoSaveTimers()
   if (dirtyTabs.value.length === 0) {
@@ -835,6 +852,10 @@ onUnmounted(() => {
             {{ settings.autoSave ? '未保存（即将自动保存…）' : '未保存（Ctrl+S 保存）' }}
           </span>
           <span v-else>已保存</span>
+          <template v-if="settings.showFilePath">
+            <span class="status-sep">·</span>
+            <span class="status-path" :title="currentNotePath">{{ currentNotePath }}</span>
+          </template>
         </template>
         <span v-else>未打开笔记</span>
       </div>
@@ -869,6 +890,25 @@ onUnmounted(() => {
               :checked="settings.autoSave"
               :disabled="isSettingsSaving"
               @change="handleToggleAutoSave"
+            />
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+        <div class="settings-item">
+          <div>
+            <div class="settings-item__label">状态栏显示文件路径</div>
+            <p class="settings-item__desc">
+              在底部状态栏显示当前笔记的绝对路径；开启多个标签时显示当前激活标签的路径。
+            </p>
+          </div>
+          <label class="switch">
+            <input
+              class="switch__input"
+              type="checkbox"
+              aria-label="状态栏显示文件路径"
+              :checked="settings.showFilePath"
+              :disabled="isSettingsSaving"
+              @change="handleToggleShowFilePath"
             />
             <span class="switch__slider"></span>
           </label>
@@ -1420,6 +1460,16 @@ onUnmounted(() => {
   color: #e08a8a;
 }
 
+.status-path {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7a7a7a;
+  user-select: text;
+}
+
 .status-auto-save {
   flex: none;
   display: inline-flex;
@@ -1648,6 +1698,10 @@ onUnmounted(() => {
   border: 1px solid #383838;
   border-radius: 8px;
   background-color: #242424;
+}
+
+.settings-item + .settings-item {
+  margin-top: -6px;
 }
 
 .settings-item__label {

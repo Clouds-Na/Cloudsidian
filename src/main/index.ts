@@ -307,6 +307,12 @@ app.whenReady().then(async () => {
       }
       allowed.autoSave = patch.autoSave
     }
+    if (patch.showFilePath !== undefined) {
+      if (typeof patch.showFilePath !== 'boolean') {
+        throw new Error('无效的文件路径显示设置')
+      }
+      allowed.showFilePath = patch.showFilePath
+    }
     if (patch.lastFolder !== undefined) {
       if (typeof patch.lastFolder !== 'string') {
         throw new Error('无效的文件夹路径')

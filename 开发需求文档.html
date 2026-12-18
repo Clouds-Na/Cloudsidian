@@ -703,7 +703,7 @@
         </ul>
         <div class="toc__meta">
           <strong>当前版本</strong>
-          v0.12 · 多标签页与想法专区
+          v0.13 · 状态栏文件路径显示
           <strong style="margin-top: 8px">最后更新</strong>
           2026-12-18
         </div>
@@ -732,7 +732,7 @@
           </p>
           <div class="grid-3">
             <div class="stat stat--green">
-              <span class="stat__num">16</span>
+              <span class="stat__num">17</span>
               <span class="stat__label">已完成功能块</span>
             </div>
             <div class="stat stat--blue">
@@ -1029,6 +1029,19 @@
               </p>
               <p class="files">涉及：src/renderer/src/App.vue · src/renderer/src/components/FileTreeNode.vue（select 事件带 Ctrl/Cmd 状态）</p>
             </li>
+
+            <li class="done-item">
+              <div class="done-item__head">
+                <span class="tick">✓</span>
+                <h3>状态栏显示当前文件绝对路径（设置可开关）</h3>
+                <span class="pill pill--done">已完成</span>
+              </div>
+              <p>
+                底部状态栏左侧在「字符数 · 保存状态」之后显示当前激活标签笔记的绝对路径（如 <code>D:\笔记\Java\Java_temp_v2.md</code>）；路径过长时单行末尾省略，鼠标悬停通过 <code>title</code> 显示完整路径；未打开笔记时不显示；切换标签、重命名笔记 / 文件夹或切换文件夹时自动同步。
+                设置弹窗在「自动保存」下方新增「状态栏显示文件路径」开关（默认开启，立即生效）；设置结构新增 <code>showFilePath</code> 字段并持久化到 <code>settings.json</code>，旧配置文件自动兼容（默认开启），主进程 <code>settings:update</code> 同步支持校验该字段。
+              </p>
+              <p class="files">涉及：shared/types.ts · main/settings.ts · main/index.ts · src/renderer/src/App.vue · README.md</p>
+            </li>
           </ol>
         </section>
 
@@ -1061,7 +1074,7 @@
                   <span class="pill pill--low">低</span>
                   <h4>状态栏信息增强</h4>
                 </div>
-                <p>光标行列号、词数 / 字符数统计、当前文件路径提示等。</p>
+                <p>光标行列号、词数统计等（当前笔记的绝对路径显示已单独实现）。</p>
               </li>
               <li class="todo">
                 <div class="todo__top">
@@ -1123,7 +1136,7 @@
               <div class="idea-item__head">
                 <span class="idea-item__no">#1</span>
                 <h4>状态栏显示当前文件绝对路径（可在设置中开关）</h4>
-                <span class="pill pill--idea">待评估</span>
+                <span class="pill pill--done">已实现</span>
               </div>
               <p class="idea-item__meta">
                 记录日期：2026-12-18 · 来源：用户口述 + 截图（红框标注底部状态栏区域）
@@ -1133,6 +1146,9 @@
               </p>
               <p class="idea-item__meta">
                 查重说明：与待办需求池「状态栏信息增强」里的「当前文件路径提示」部分相关，但本条更具体（绝对路径 + 设置开关），因此单独记为 #1。
+              </p>
+              <p class="idea-item__meta">
+                实现记录：v0.13 已实现（见「已完成功能」第 17 块）；设置项 <code>showFilePath</code> 默认开启，可在设置弹窗中关闭。
               </p>
             </div>
           </div>
@@ -1275,7 +1291,7 @@
                 <tr>
                   <td><code>settings:update</code></td>
                   <td><code>window.api.updateSettings(patch)</code><br />→ <code>Promise&lt;AppSettings&gt;</code></td>
-                  <td class="muted">校验并更新设置（目前支持 <code>autoSave</code>），写入磁盘后返回最新设置</td>
+                  <td class="muted">校验并更新设置（支持 <code>autoSave</code>、<code>showFilePath</code>、<code>lastFolder</code>），写入磁盘后返回最新设置</td>
                   <td class="muted"><code>main/settings.ts</code> → <code>main/index.ts</code></td>
                 </tr>
                 <tr>
@@ -1339,7 +1355,7 @@
             </li>
             <li>
               <h4>阶段四：体验打磨（进行中）</h4>
-              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标、应用菜单栏、多标签页已完成；剩余：主题、侧栏宽度、全文搜索。</p>
+              <p>记住上次文件夹与窗口状态、占位文案替换与 UI 细节打磨、品牌图标、应用菜单栏、多标签页、状态栏文件路径已完成；剩余：主题、侧栏宽度、全文搜索、状态栏行列号 / 词数增强等。</p>
             </li>
             <li>
               <h4>阶段五：进阶与发布（进行中）</h4>
@@ -1368,7 +1384,7 @@ npm run build:win   <span class="c"># 打包 Windows 安装包</span></code></pr
         </section>
 
         <footer>
-          <span>Cloudsidian · 开发需求文档 · v0.12</span>
+          <span>Cloudsidian · 开发需求文档 · v0.13</span>
           <span>最后更新：2026-12-18</span>
         </footer>
       </main>

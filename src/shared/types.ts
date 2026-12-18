@@ -18,6 +18,8 @@ export interface WindowBounds {
 export interface AppSettings {
   /** 是否开启自动保存（默认关闭） */
   autoSave: boolean
+  /** 是否在底部状态栏显示当前笔记的绝对路径（默认开启） */
+  showFilePath: boolean
   /** 上次打开的笔记文件夹（空字符串表示没有） */
   lastFolder: string
   /** 上次关闭时的窗口位置和大小（未保存时为 null） */
