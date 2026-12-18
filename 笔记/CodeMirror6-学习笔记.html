@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CodeMirror 6 学习笔记 · Cloudsidian</title>
+    <style>
+      :root {
+        --bg: #141418;
+        --panel: #1c1c22;
+        --panel-2: #23232b;
+        --border: #2f2f3a;
+        --border-soft: #262630;
+        --text: #d8d8e0;
+        --strong: #f2f2f7;
+        --muted: #9a9aa6;
+        --dim: #70707c;
+        --accent: #a882ff;
+        --accent-soft: rgba(168, 130, 255, 0.14);
+        --green: #6fd08c;
+        --green-soft: rgba(111, 208, 140, 0.14);
+        --amber: #e5b567;
+        --amber-soft: rgba(229, 181, 103, 0.14);
+        --blue: #74a9ff;
+        --blue-soft: rgba(116, 169, 255, 0.14);
+        --red: #ef8b8b;
+        --red-soft: rgba(239, 139, 139, 0.14);
+        --radius: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 15% -10%, rgba(168, 130, 255, 0.12), transparent 45%),
+          radial-gradient(circle at 100% 0%, rgba(116, 169, 255, 0.08), transparent 40%),
+          var(--bg);
+        color: var(--text);
+        font-family:
+          'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        line-height: 1.85;
+      }
+
+      .page {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: 28px;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 24px;
+        align-self: start;
+        padding: 18px 16px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: rgba(28, 28, 34, 0.82);
+        backdrop-filter: blur(8px);
+      }
+
+      .toc__title {
+        margin: 0 0 10px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+
+      .toc__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .toc__list a {
+        display: block;
+        padding: 5px 8px;
+        border-radius: 6px;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 13px;
+        transition:
+          color 0.15s ease,
+          background-color 0.15s ease;
+      }
+
+      .toc__list a:hover {
+        color: var(--strong);
+        background-color: rgba(255, 255, 255, 0.05);
+      }
+
+      .toc__meta {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-soft);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .toc__meta strong {
+        color: var(--dim);
+        font-size: 11px;
+        letter-spacing: 0.5px;
+      }
+
+      .hero {
+        padding: 26px 26px 24px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background: linear-gradient(135deg, rgba(168, 130, 255, 0.1), rgba(28, 28, 34, 0.9) 45%);
+      }
+
+      .hero__eyebrow {
+        margin: 0 0 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        color: var(--accent);
+        text-transform: uppercase;
+      }
+
+      .hero h1 {
+        margin: 0 0 10px;
+        font-size: 30px;
+        line-height: 1.3;
+        color: var(--strong);
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .chips li {
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background-color: rgba(255, 255, 255, 0.03);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .chips strong {
+        color: var(--strong);
+      }
+
+      section {
+        margin-top: 34px;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 6px;
+        font-size: 20px;
+        color: var(--strong);
+      }
+
+      .section-title::before {
+        content: '';
+        width: 4px;
+        height: 20px;
+        border-radius: 2px;
+        background-color: var(--accent);
+      }
+
+      .section-desc {
+        margin: 0 0 14px;
+        color: var(--muted);
+      }
+
+      .card {
+        margin-top: 12px;
+        padding: 16px 18px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .card p {
+        margin: 0;
+      }
+
+      .card p + p {
+        margin-top: 8px;
+      }
+
+      .callout {
+        margin-top: 12px;
+        padding: 14px 16px;
+        border-left: 3px solid var(--accent);
+        border-radius: 0 var(--radius) var(--radius) 0;
+        background-color: var(--accent-soft);
+      }
+
+      .callout p {
+        margin: 0;
+      }
+
+      .callout p + p {
+        margin-top: 6px;
+      }
+
+      .callout--green {
+        border-left-color: var(--green);
+        background-color: var(--green-soft);
+      }
+
+      .callout--amber {
+        border-left-color: var(--amber);
+        background-color: var(--amber-soft);
+      }
+
+      .callout--blue {
+        border-left-color: var(--blue);
+        background-color: var(--blue-soft);
+      }
+
+      strong {
+        color: var(--strong);
+      }
+
+      code {
+        padding: 1px 6px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background-color: var(--panel-2);
+        color: #cfc4ff;
+        font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+        font-size: 0.92em;
+      }
+
+      pre {
+        margin: 12px 0 0;
+        padding: 14px 16px;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background-color: #111116;
+        line-height: 1.7;
+      }
+
+      pre code {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #d8d8e0;
+        font-size: 12.5px;
+      }
+
+      .c {
+        color: #7c7c8a;
+      }
+
+      h3 {
+        margin: 20px 0 8px;
+        font-size: 15px;
+        color: var(--strong);
+      }
+
+      h4 {
+        margin: 14px 0 4px;
+        font-size: 14px;
+        color: var(--strong);
+      }
+
+      p {
+        margin: 8px 0;
+      }
+
+      ul,
+      ol {
+        margin: 8px 0;
+        padding-left: 22px;
+      }
+
+      li + li {
+        margin-top: 4px;
+      }
+
+      li::marker {
+        color: var(--accent);
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 1px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .pill--done {
+        background-color: var(--green-soft);
+        color: var(--green);
+      }
+
+      .pill--doing {
+        background-color: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .pill--todo {
+        background-color: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .role-card {
+        padding: 14px 16px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .role-card h4 {
+        margin: 0 0 4px;
+        font-size: 14px;
+        color: var(--strong);
+      }
+
+      .role-card .role-tag {
+        display: inline-block;
+        margin-bottom: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--accent);
+      }
+
+      .role-card p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .steps {
+        counter-reset: step;
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .steps li {
+        position: relative;
+        padding: 6px 0 6px 36px;
+        color: var(--muted);
+      }
+
+      .steps li::before {
+        counter-increment: step;
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background-color: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .steps li strong {
+        color: var(--strong);
+      }
+
+      .flow {
+        margin: 12px 0 0;
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background-color: #111116;
+        color: #c9c9d6;
+        font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+        font-size: 12.5px;
+        line-height: 1.8;
+        white-space: pre;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        margin-top: 12px;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-soft);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--dim);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        background-color: var(--panel-2);
+      }
+
+      td {
+        color: var(--muted);
+      }
+
+      td strong {
+        color: var(--strong);
+      }
+
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .table-wrap {
+        margin-top: 12px;
+        overflow-x: auto;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background-color: var(--panel);
+      }
+
+      .table-wrap table {
+        margin-top: 0;
+      }
+
+      .table-wrap th:first-child {
+        border-top-left-radius: var(--radius);
+      }
+
+      .table-wrap th:last-child {
+        border-top-right-radius: var(--radius);
+      }
+
+      .checklist {
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .checklist li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 5px 0;
+        color: var(--muted);
+      }
+
+      .checklist li::before {
+        content: '✓';
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        margin-top: 3px;
+        border-radius: 50%;
+        background-color: var(--green-soft);
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .checklist li.todo::before {
+        content: '…';
+        background-color: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .term-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .term {
+        padding: 10px 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: 10px;
+        background-color: var(--panel);
+      }
+
+      .term dt {
+        margin: 0 0 2px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--strong);
+      }
+
+      .term dd {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      footer {
+        margin-top: 44px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-soft);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+
+      @media (max-width: 860px) {
+        .page {
+          grid-template-columns: 1fr;
+          gap: 18px;
+          padding: 20px 16px 48px;
+        }
+
+        .toc {
+          position: static;
+        }
+
+        .toc__list {
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+
+        .grid-3,
+        .term-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .hero h1 {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="目录">
+        <p class="toc__title">目录</p>
+        <ul class="toc__list">
+          <li><a href="#goal">目标回顾</a></li>
+          <li><a href="#lesson-1">第 1 课：它是什么</a></li>
+          <li><a href="#lesson-2">第 2 课：三大角色</a></li>
+          <li><a href="#lesson-3">第 3 课：扩展与边界</a></li>
+          <li><a href="#lesson-4">第 4 课：白话三步</a></li>
+          <li><a href="#mapping">元素对号入座</a></li>
+          <li><a href="#progress">进度与待办</a></li>
+          <li><a href="#glossary">术语小词典</a></li>
+        </ul>
+        <div class="toc__meta">
+          <strong>最后更新</strong>
+          2026-12-19
+          <strong style="margin-top: 8px">所属项目</strong>
+          Cloudsidian · v2.0.0
+        </div>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <p class="hero__eyebrow">Study Notes · CodeMirror 6</p>
+          <h1>CodeMirror 6 学习笔记</h1>
+          <p>
+            记录 Cloudsidian v2.0.0「单编辑区 Live Preview」改造过程中学到的 CodeMirror 6
+            知识。讲解尽量用白话和类比，配合进度与待办一起维护。
+          </p>
+          <ul class="chips">
+            <li><strong>技术路线</strong>：CodeMirror 6 自建（与 Obsidian 同路线）</li>
+            <li><strong>学习方式</strong>：边学边做 · 缓慢推进</li>
+            <li><strong>目标版本</strong>：v2.0.0</li>
+          </ul>
+        </header>
+
+        <!-- 目标回顾 -->
+        <section id="goal">
+          <h2 class="section-title">目标回顾</h2>
+          <p class="section-desc">
+            我们正在做的是把 Cloudsidian 的「编辑区 + 右侧预览区」合并成一个类似 Obsidian
+            的单一编辑区。
+          </p>
+          <div class="card">
+            <p>
+              <strong>想要的效果（Live Preview / 实时预览）：</strong>
+            </p>
+            <ul>
+              <li>
+                普通状态：标题、代码块、表格等直接以渲染后的样式显示；比如代码块是带背景和语言标签的框，不显示
+                <code>```</code> 围栏；
+              </li>
+              <li>
+                光标进入某一行或某个块（例如 <code>## 条目格式</code>）：仍然保留标题样式，但把
+                <code>##</code> 原始符号露出来方便修改，形成「渲染样式 + 源码」的结合态；
+              </li>
+              <li>光标移出后，源码符号重新隐藏。</li>
+            </ul>
+          </div>
+          <div class="callout">
+            <p>
+              <strong>常见叫法：</strong>Obsidian 官方叫 <strong>Live Preview（实时预览）</strong>；
+              通用类别叫 <strong>WYSIWYM</strong>（所见即所意）的内联 / 混合 Markdown
+              编辑器；「光标进去露源码」这一行为常被称为聚焦显源（source reveal on focus）。
+            </p>
+          </div>
+        </section>
+
+        <!-- 第 1 课 -->
+        <section id="lesson-1">
+          <h2 class="section-title">第 1 课：CodeMirror 6 是什么</h2>
+          <div class="callout callout--green">
+            <p>
+              <strong>一句话：</strong>CodeMirror 6 是运行在浏览器网页里的「编辑器内核」库——它本身不是现成的笔记软件，
+              而是一块可编辑的区域，并且允许你精细控制里面每一个字符怎么显示；Obsidian 的 Live
+              Preview 就是用它搭出来的。
+            </p>
+          </div>
+
+          <h3>和我们现在的 textarea 对比</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>对比项</th>
+                  <th>textarea（现在的编辑区）</th>
+                  <th>CodeMirror 6</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>本质</strong></td>
+                  <td>浏览器自带的纯文本输入框</td>
+                  <td>JavaScript 写的编辑器内核库，挂载到页面的一块 DOM 上</td>
+                </tr>
+                <tr>
+                  <td><strong>显示能力</strong></td>
+                  <td>整框一个样式；CSS 能改整体颜色，但没法只给某段文字加粗、藏掉某些字符或嵌入组件</td>
+                  <td>能按文本范围加样式、隐藏语法符号、替换成任意小组件</td>
+                </tr>
+                <tr>
+                  <td><strong>预置能力</strong></td>
+                  <td>基本输入、选区、浏览器默认的撤销</td>
+                  <td>光标、选区、中文输入法、撤销重做、性能优化；其余能力靠扩展组装</td>
+                </tr>
+                <tr>
+                  <td><strong>额外功能</strong></td>
+                  <td>几乎没有扩展能力</td>
+                  <td>行号、高亮、快捷键、搜索、主题、Markdown 解析等，按需安装</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>几个容易误解的点</h3>
+          <ul>
+            <li>
+              <strong>它不是开箱即用的高级记事本：</strong>默认安装后只是一块干净的可编辑区域，Markdown
+              渲染、隐藏语法符号这些能力需要我们自己通过扩展一项项拼装；
+            </li>
+            <li>
+              <strong>它底层仍然编辑纯文本：</strong>文件里保存的始终是
+              <code># 标题</code>、<code>## 数组</code>、<code>```java</code> 这些原文，不会变成
+              HTML；「渲染」只是显示层，所以保存、自动保存、多标签等现有功能不需要改数据结构；
+            </li>
+            <li>
+              <strong>记忆类比：</strong>textarea 是「毛坯记事本」，CodeMirror 6
+              是「带电机的记事本套件」——基础能力很稳，高级能力要靠装模块。
+            </li>
+          </ul>
+        </section>
+
+        <!-- 第 2 课 -->
+        <section id="lesson-2">
+          <h2 class="section-title">第 2 课：三个核心角色（状态、事务、视图）</h2>
+          <div class="callout callout--green">
+            <p>
+              <strong>一句话：</strong>CodeMirror 6 采用单向数据流——<code>EditorState</code>
+              是只读文档快照，<code>Transaction</code> 描述一次修改，<code>EditorView</code>
+              负责显示并接收输入；所有改动都先变成事务、生成新状态，再由视图刷新画面。
+            </p>
+          </div>
+
+          <div class="grid-3" style="margin-top: 12px">
+            <div class="role-card">
+              <span class="role-tag">STATE · 存档</span>
+              <h4>EditorState（状态）</h4>
+              <p>
+                某一刻编辑器的只读快照：文档文本、光标、选区、已启用的扩展。不能直接修改，只能生成新快照；旧快照保留，撤销历史靠它实现。
+              </p>
+            </div>
+            <div class="role-card">
+              <span class="role-tag">TRANSACTION · 操作指令</span>
+              <h4>Transaction（事务）</h4>
+              <p>
+                描述「一次修改」：插入文字、替换选区、移动光标等。把它应用到当前状态，才计算出一份新状态；一次事务可同时包含内容、选区和附加标记。
+              </p>
+            </div>
+            <div class="role-card">
+              <span class="role-tag">VIEW · 画面</span>
+              <h4>EditorView（视图）</h4>
+              <p>
+                把状态渲染成页面上的 DOM，同时监听键盘、鼠标、输入法。它不会私自改状态，而是把用户操作组装成事务再交出去。
+              </p>
+            </div>
+          </div>
+
+          <h3>一次按键的完整旅程</h3>
+          <ol class="steps">
+            <li>你在编辑区按下一个键；</li>
+            <li><strong>EditorView</strong> 监听到输入，组装成一个事务（例如「在光标处插入 a」）；</li>
+            <li>事务被应用到当前状态上，计算出一份<strong>新的 EditorState</strong>；</li>
+            <li><strong>EditorView</strong> 拿到新状态，对比新旧差异，只更新页面里变化的那一小块；</li>
+            <li>注册过的监听器和扩展收到更新通知：语法树重新解析、装饰重新计算（实时渲染就发生在这里）。</li>
+          </ol>
+          <div class="flow">用户操作 → 事务 Transaction → 新状态 EditorState → 视图 EditorView 更新画面 → 监听器 / 扩展重新计算</div>
+
+          <h3>代码大致长这样（示意，先不用运行）</h3>
+          <pre><code>import { EditorState } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+
+// 1. 创建初始状态（文档 + 以后要装的扩展）
+const state = EditorState.create({ doc: '# 你好' })
+
+// 2. 交给视图显示到页面
+const view = new EditorView({
+  state,
+  parent: document.querySelector('#editor')
+})
+
+// 读取当前文本：view.state.doc.toString()
+
+// 程序员主动改内容：发起一个事务
+view.dispatch({
+  changes: { from: 0, to: 5, insert: '## 替换后的标题' }
+})</code></pre>
+          <pre><code>// 监听文本变化：以后就用它触发「标记未保存」和「防抖自动保存」
+EditorView.updateListener.of((update) =&gt; {
+  if (update.docChanged) {
+    console.log('文档变了：', update.state.doc.toString())
+  }
+})</code></pre>
+        </section>
+
+        <!-- 第 3 课 -->
+        <section id="lesson-3">
+          <h2 class="section-title">第 3 课：扩展是什么，能力边界在哪</h2>
+          <div class="callout callout--green">
+            <p>
+              <strong>一句话：</strong>扩展是 CodeMirror 6 的「模块化配置」，但它不是无限改写——只能在「纯文本 +
+              事务 + 装饰」这套内核模型和接口里发挥，模型装不下的能力，扩展也做不到。
+            </p>
+          </div>
+
+          <h3>扩展是什么</h3>
+          <ul>
+            <li>
+              创建状态时传入的 <code>extensions</code> 数组就是「所装模块」清单，可以装一个功能、一套快捷键、一套主题、一个语法解析器或一段自定义逻辑；
+            </li>
+            <li>
+              <code>basicSetup</code> 是官方打包好的常用功能集合（行号、当前行高亮、撤销历史、默认快捷键、搜索、括号匹配、代码折叠等）；我们做笔记应用未必全要，后面会按需自己挑；
+            </li>
+            <li>
+              常见扩展形态：<code>StateField</code>（状态里存自定义数据）、<code>ViewPlugin</code>（视图侧逻辑、计算装饰）、<code>updateListener</code>（监听变化）、<code>Keymap</code>（快捷键）、<code>Theme</code>（样式）。
+            </li>
+          </ul>
+
+          <h3>能力边界（黄金矿工装 mod 的类比）</h3>
+          <p>
+            在黄金矿工里装 mod 可以加道具、关卡、角色、皮肤，只要还遵守钩子、绳子、矿车这套规则；但它变不成 GTA，因为引擎没有 3D
+            渲染、物理和开放世界系统。CodeMirror 6 的扩展边界同理：<strong>内核模型决定上限，扩展在模型内发挥</strong>。
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>能做到（模型范围内）</th>
+                  <th>做不到 / 不该指望</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>给文字加样式、隐藏 <code>##</code> / <code>**</code> 等符号、把某段内容替换成小组件（表格、图片、复选框、代码块）</td>
+                  <td>换文档模型：变成自由画板、电子表格引擎、3D 场景或游戏（这些不是「文本流 + 光标」模型）</td>
+                </tr>
+                <tr>
+                  <td>快捷键、自定义命令、自动补全、搜索替换、撤销历史、错误提示等行为</td>
+                  <td>替代应用外壳：文件树、多标签栏、窗口菜单、系统对话框、磁盘读写都在 CodeMirror 外面，由 Vue 与 Electron 负责</td>
+                </tr>
+                <tr>
+                  <td>用状态字段保存编辑器内数据，用事务驱动变化；主题与布局样式</td>
+                  <td>突破 Electron 安全边界：扩展跑在渲染进程里，仍不能直接用 Node 的 <code>fs</code>，只能通过 <code>window.api</code></td>
+                </tr>
+                <tr>
+                  <td>行号栏、折叠、悬浮提示、搜索面板等编辑器周边 UI</td>
+                  <td>大规模自由绘制、高频动画或游戏（它的性能模型是为「大文本、按可见区域按行渲染」优化的）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--amber">
+            <p>
+              <strong>回到项目：</strong>Live Preview 看起来像把 Markdown 渲染成了 HTML，但本质上仍是「在纯文本上贴样式、藏符号、换组件」，
+              全部落在模型内，所以能做；而侧边栏、标签页、保存逻辑留在外层，不交给 CodeMirror。
+            </p>
+          </div>
+        </section>
+
+        <!-- 第 4 课 -->
+        <section id="lesson-4">
+          <h2 class="section-title">第 4 课：用白话说 Live Preview 的三步</h2>
+          <div class="callout callout--blue">
+            <p>
+              <strong>一句话：</strong>CodeMirror 6 默认只是个普通文本框，Obsidian
+              那种效果要我们写一个「自动化妆师」：看懂文本结构 → 给文字上妆 → 响应操作。
+            </p>
+          </div>
+          <div class="flow">Markdown 原文（## 数组、```java ……）
+        │  ① 看懂：哪段是标题、哪段是代码块、哪段是表格
+        ▼
+    结构信息
+        │  ② 打扮：把标题放大加粗、把 ## 藏起来、
+        │          把代码块换成带背景的漂亮框
+        ▼
+   屏幕上的样子
+        │  ③ 响应：光标点进去时把 ## 露出来、
+        │          点复选框能打勾、改了内容通知保存
+        ▼
+   改回原文文本保存</div>
+
+          <h3>拿「<code>## 数组</code>」走一遍</h3>
+          <ul>
+            <li><strong>看懂：</strong>程序先认出「这一行是二级标题」；</li>
+            <li><strong>打扮：</strong>光标不在这一行 → 把 <code>## </code> 藏起来，把「数组」放大加粗；光标点进这一行 → 先把 <code>## </code> 露出来方便修改；</li>
+            <li><strong>响应：</strong>移开光标又自动藏好；打字时重新执行 ①②，所以看起来是实时生效的。</li>
+          </ul>
+          <p>
+            代码块、表格是同一套路，只是「打扮」从放大加粗变成了整块换成渲染好的组件（代码块带背景和语言标签；表格画成真正的表格 HTML）。
+          </p>
+
+          <h3>以后会用到的「化妆工具」（Decoration）</h3>
+          <ul>
+            <li><strong>Mark 装饰：</strong>给一段文字加样式或 class，比如标题放大、加粗、链接变色；</li>
+            <li><strong>Replace 装饰：</strong>把一段文字替换或隐藏，比如藏掉 <code>##</code>、<code>**</code>、代码围栏；</li>
+            <li><strong>Widget 组件：</strong>在文本位置插入一个真实的 DOM 组件，比如复选框、复制按钮、整张表格、整个代码块；</li>
+            <li><strong>Line 装饰：</strong>作用于整行的样式，比如当前行高亮、引用块左侧竖线。</li>
+          </ul>
+          <p>
+            实现时的大体套路只有三步：<strong>解析</strong>（从语法树找出节点范围）→ <strong>判断</strong>（看光标是否在这个节点或这一行里）→
+            <strong>装饰</strong>（不在就隐藏并上妆，在里面就恢复源码显示），每次视图更新时重新算一遍。
+          </p>
+          <div class="callout">
+            <p>
+              <strong>不用背接口名：</strong>CodeMirror 把可编程的位置分成状态层、视图渲染层、语言解析层、交互层；
+              它们的名字（StateField、ViewPlugin、Decoration、WidgetType、Keymap 等）等写代码时用到再认即可。
+              现在只需要记住上面这三步。
+            </p>
+          </div>
+        </section>
+
+        <!-- 元素对号入座 -->
+        <section id="mapping">
+          <h2 class="section-title">元素对号入座</h2>
+          <p class="section-desc">每个 Markdown 元素以后都要做「识别 → 判断光标 → 装饰」，这里先列出各自怎么打扮。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>元素</th>
+                  <th>看懂的信号</th>
+                  <th>怎么打扮</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>标题 <code>#</code>~<code>######</code></strong></td>
+                  <td>识别为对应级别的标题</td>
+                  <td>套标题字号加粗；光标不在该行时藏掉 <code>#</code>，进入该行露出</td>
+                </tr>
+                <tr>
+                  <td><strong>加粗 / 斜体 / 删除线 / 行内代码</strong></td>
+                  <td>识别为对应强调或行内代码</td>
+                  <td>套样式 + 隐藏 <code>**</code> / <code>*</code> / <code>~~</code> / 反引号</td>
+                </tr>
+                <tr>
+                  <td><strong>引用、列表</strong></td>
+                  <td>识别为引用块 / 无序列表 / 有序列表</td>
+                  <td>整行画竖线、缩进或项目符号；隐藏或替换标记符号</td>
+                </tr>
+                <tr>
+                  <td><strong>链接</strong></td>
+                  <td>识别出链接文字和地址</td>
+                  <td>隐藏语法只显示可点击文字，点击用系统浏览器打开</td>
+                </tr>
+                <tr>
+                  <td><strong>代码块</strong></td>
+                  <td>识别为围栏代码块 + 语言名</td>
+                  <td>整块换成带背景、语言标签、高亮的组件；光标进入时露出围栏源码</td>
+                </tr>
+                <tr>
+                  <td><strong>表格</strong></td>
+                  <td>识别为表格（需开启 GFM 扩展）</td>
+                  <td>整块渲染成真正的表格；光标进入时显示源码（后期再考虑更复杂的交互）</td>
+                </tr>
+                <tr>
+                  <td><strong>任务列表</strong></td>
+                  <td>识别为任务项</td>
+                  <td>把 <code>[ ]</code> 换成可点击复选框组件，点击后改写文本</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 进度与待办 -->
+        <section id="progress">
+          <h2 class="section-title">进度与待办</h2>
+          <div class="card">
+            <p><strong>已学（概念课）</strong></p>
+            <ul class="checklist">
+              <li>CodeMirror 6 是什么、Live Preview 的目标与叫法</li>
+              <li>EditorState / Transaction / EditorView 三大角色与一次按键的旅程</li>
+              <li>扩展体系与能力边界（黄金矿工装 mod 的类比）</li>
+              <li>白话三步：看懂 → 打扮 → 响应，以及各 Markdown 元素的做法</li>
+            </ul>
+            <p style="margin-top: 14px"><strong>接下来（动手阶段）</strong></p>
+            <ul class="checklist">
+              <li class="todo">从 v1.1.0 切开发分支 feat/v2，安装 CodeMirror 6 相关依赖</li>
+              <li class="todo">最小 Demo：先把编辑区换成能打字的 CodeMirror 6（先不接渲染逻辑）</li>
+              <li class="todo">基础排版：标题、加粗、斜体、行内代码、引用、列表、链接的渲染与聚焦显源</li>
+              <li class="todo">代码块：带背景 / 语言标签 / 高亮的组件，光标进入露出围栏</li>
+              <li class="todo">表格：GFM 识别 + 渲染成表格，光标进入显示源码</li>
+              <li class="todo">任务列表、图片等后续元素逐个补齐</li>
+              <li class="todo">替换旧的 textarea + 右侧预览区，对接多标签、自动保存、状态栏等现有逻辑</li>
+            </ul>
+          </div>
+          <div class="callout callout--amber">
+            <p>
+              <strong>学习节奏约定：</strong>缓慢推进，每学一块实践一块；功能逐个实现；每个功能实现前先复述确认需求，再动手；
+              实现后同步更新《开发需求文档》与这份学习笔记。
+            </p>
+          </div>
+        </section>
+
+        <!-- 术语小词典 -->
+        <section id="glossary">
+          <h2 class="section-title">术语小词典</h2>
+          <dl class="term-grid">
+            <div class="term">
+              <dt>Live Preview</dt>
+              <dd>Obsidian 的「实时预览」模式：同一编辑区里既显示渲染样式，又能在光标进入时查看源码。</dd>
+            </div>
+            <div class="term">
+              <dt>WYSIWYM</dt>
+              <dd>What You See Is What You Mean（所见即所意）：底层是 Markdown 纯文本，编辑时即时渲染。</dd>
+            </div>
+            <div class="term">
+              <dt>EditorState</dt>
+              <dd>编辑器的只读文档快照：文本、光标、选区、扩展配置；只能通过事务生成新状态。</dd>
+            </div>
+            <div class="term">
+              <dt>Transaction</dt>
+              <dd>描述一次修改的「操作指令」，应用到状态上得到新状态。</dd>
+            </div>
+            <div class="term">
+              <dt>EditorView</dt>
+              <dd>把状态显示成页面 DOM，并监听键盘鼠标输入。</dd>
+            </div>
+            <div class="term">
+              <dt>Extension（扩展）</dt>
+              <dd>挂在编辑器上的功能模块；配置是否装、装哪些都由它决定。</dd>
+            </div>
+            <div class="term">
+              <dt>basicSetup</dt>
+              <dd>官方打包的基础扩展集合：行号、历史、搜索、括号匹配等。</dd>
+            </div>
+            <div class="term">
+              <dt>Lezer</dt>
+              <dd>CodeMirror 配套的语法解析器，把 Markdown 分析成语法树，供我们识别标题、代码块等结构。</dd>
+            </div>
+            <div class="term">
+              <dt>Decoration（装饰）</dt>
+              <dd>控制文本的显示方式：加样式（Mark）、隐藏或替换（Replace）、插入组件（Widget）、整行样式（Line）。</dd>
+            </div>
+            <div class="term">
+              <dt>Widget</dt>
+              <dd>以文本位置为锚点插入的 DOM 小组件，比如复选框、代码块、表格。</dd>
+            </div>
+            <div class="term">
+              <dt>ViewPlugin</dt>
+              <dd>视图侧插件，根据文档或光标变化重新计算装饰集合。</dd>
+            </div>
+            <div class="term">
+              <dt>聚焦显源</dt>
+              <dd>光标进入某行 / 某块时显示 Markdown 源码符号、移出后隐藏的行为。</dd>
+            </div>
+          </dl>
+        </section>
+
+        <footer>
+          <span>Cloudsidian · 笔记 / CodeMirror 6 学习笔记</span>
+          <span>最后更新：2026-12-19</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
