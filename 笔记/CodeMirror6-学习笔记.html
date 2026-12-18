@@ -585,6 +585,7 @@
           <li><a href="#lesson-3">第 3 课：扩展与边界</a></li>
           <li><a href="#lesson-4">第 4 课：白话三步</a></li>
           <li><a href="#lesson-5">第 5 课：npm 包与引入</a></li>
+          <li><a href="#lesson-6">第 6 课：装饰与重算</a></li>
           <li><a href="#mapping">元素对号入座</a></li>
           <li><a href="#progress">进度与待办</a></li>
           <li><a href="#glossary">术语小词典</a></li>
@@ -1006,6 +1007,194 @@ onUnmounted(() =&gt; view?.destroy())
           </ul>
         </section>
 
+        <!-- 第 6 课 -->
+        <section id="lesson-6">
+          <h2 class="section-title">第 6 课：装饰怎么挂上去，光标进出怎么重算</h2>
+          <div class="callout callout--green">
+            <p>
+              <strong>一句话：</strong>装饰不是去改文字，而是每次界面更新时，按「当前文档 + 当前光标位置」现算出一份「显示清单」，交给 CodeMirror 去决定怎么显示。
+            </p>
+          </div>
+          <div class="callout callout--amber">
+            <p>
+              <strong>务必记住：</strong>装饰只改「显示」，不改「文本」。用 Replace 把 <code>##</code> 藏起来只是看起来没了，编辑器底层的文本仍然是 <code>## 数组</code>；保存写回磁盘的依然是原文，字符数、搜索、撤销都不受影响。
+            </p>
+          </div>
+
+          <h3>谁来算、什么时候算：ViewPlugin</h3>
+          <p>
+            负责 Live Preview 显示的这个插槽，我们选用 <strong><code>ViewPlugin</code>（视图插件）</strong>：它跟着编辑器视图走，<strong>每次界面更新时 CodeMirror 都会调用它的 <code>update(update)</code></strong>；你在里面看三个信号，任意一个为真就重新算一遍装饰清单：
+          </p>
+          <ul>
+            <li><code>update.docChanged</code>：文档变了（打字、删字、粘贴）；</li>
+            <li><code>update.selectionSet</code>：光标或选区变了（点击、方向键移动）；</li>
+            <li><code>update.viewportChanged</code>：滚动到了新区域。</li>
+          </ul>
+          <p>
+            插件对象上挂一个 <code>decorations</code> 字段，CodeMirror 会读取它，把它当作当前要用的装饰清单。类比：<strong>化妆师（ViewPlugin）在每次上场前（界面更新时）检查「稿子变了吗？镜头（光标）挪了吗？」，变了就重新画一份妆（装饰清单）。</strong>
+          </p>
+          <div class="callout callout--blue">
+            <p>
+              <strong>校准：</strong>它更像「每次更新都会被叫一次的回调」，而不是分别订阅某类事件——不是「文档变了通知我、光标动了再通知我」，而是每次界面更新都调用一次 <code>update(update)</code>，你在里面自己检查三个信号：<strong>有变化就重算，没变化就什么都不做</strong>。
+            </p>
+          </div>
+
+          <h3>装饰清单长什么样：四类「化妆工具」</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>工具</th>
+                  <th>做什么</th>
+                  <th>标题元素的用法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Decoration.mark</code></td>
+                  <td>给一段文字加样式类，文字还在</td>
+                  <td>给「数组」两个字套上 <code>cm-heading-2</code>，让 CSS 放大加粗</td>
+                </tr>
+                <tr>
+                  <td><code>Decoration.replace</code></td>
+                  <td>把一段文字替换成空（藏起来）</td>
+                  <td>把 <code>##</code> 藏掉</td>
+                </tr>
+                <tr>
+                  <td><code>Decoration.line</code></td>
+                  <td>给整行加样式类</td>
+                  <td>给标题行加行高、间距（后面用）</td>
+                </tr>
+                <tr>
+                  <td><code>Decoration.widget</code></td>
+                  <td>在某个位置插入一个 DOM 小组件</td>
+                  <td>后面做复选框、代码块时用</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            造清单时有两个必须遵守的限制：<strong>必须按位置从小到大排好序</strong>（用 <code>RangeSetBuilder</code> 或 <code>Decoration.set(..., true)</code>），而且 <strong>mark 和 replace 的起止位置不能是同一个点</strong>（空范围只允许 widget）。
+          </p>
+
+          <h3>光标进出怎么判断（以标题为例）</h3>
+          <ul>
+            <li>从 <code>state.selection.main</code> 拿到光标位置 <code>from</code>（有选区时还有 <code>to</code>）；</li>
+            <li>用 <code>state.doc.lineAt(光标位置)</code> 知道光标在第几行；</li>
+            <li>遍历语法树找到标题节点（名字是 <code>ATXHeading1</code>～<code>ATXHeading6</code>），以及它里面的符号节点 <code>HeaderMark</code>（就是 <code>##</code> 那一段，精确范围写代码时打印语法树确认）；</li>
+            <li>判断：<strong>光标是否在标题这一行（或选区与标题范围相交）</strong>；
+              <ul>
+                <li>在 → 只加 <code>mark</code> 样式，<strong>不生成</strong>隐藏 <code>##</code> 的 <code>replace</code>；</li>
+                <li>不在 → 同时加 <code>mark</code> 和 <code>replace</code>，把 <code>##</code> 藏掉。</li>
+              </ul>
+            </li>
+          </ul>
+          <p>
+            注意：不是「先生成再删掉」，而是<strong>在算清单的时候就用 if 决定要不要加那条 replace</strong>。
+          </p>
+
+          <h3>把三步串起来，代码大致长这样（示意）</h3>
+          <pre><code>import { syntaxTree } from '@codemirror/language'
+import { RangeSetBuilder } from '@codemirror/state'
+import {
+  Decoration,
+  ViewPlugin,
+  type DecorationSet,
+  type EditorView,
+  type ViewUpdate
+} from '@codemirror/view'
+
+const headingMark = Decoration.replace({})
+
+function buildDecorations(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder&lt;Decoration&gt;()
+  const cursorLine = view.state.doc.lineAt(view.state.selection.main.from).number
+
+  // ① 看懂：只遍历当前屏幕可见区域，性能更好
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(view.state).iterate({
+      from,
+      to,
+      enter(node) {
+        if (!node.name.startsWith('ATXHeading')) return
+        // ② 打扮：给标题文字加样式；光标不在这一行才藏 ##
+        // （具体从 HeaderMark 取范围、给标题文字加 mark，写代码时补全）
+      }
+    })
+  }
+  return builder.finish()
+}
+
+export const livePreview = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet
+    constructor(view: EditorView) {
+      this.decorations = buildDecorations(view)
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.selectionSet || update.viewportChanged) {
+        this.decorations = buildDecorations(update.view)
+      }
+    }
+  },
+  { decorations: (v) =&gt; v.decorations }
+)</code></pre>
+          <p>
+            以后这个 <code>livePreview</code> 扩展会放在单独的文件里（例如 <code>src/renderer/src/editor/livePreview.ts</code>），在 <code>CodeEditor.vue</code> 的 <code>extensions</code> 里加一项就生效。
+          </p>
+
+          <h3>元素是「不同的配方」，工具是通用的四件</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>元素</th>
+                  <th>主要配方</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>标题</strong></td>
+                  <td><code>mark</code> 放大加粗 + <code>replace</code> 藏 <code>##</code>，光标进本行就不藏</td>
+                </tr>
+                <tr>
+                  <td><strong>加粗 / 斜体</strong></td>
+                  <td><code>mark</code> 加粗 / 倾斜 + <code>replace</code> 藏 <code>**</code> / <code>*</code></td>
+                </tr>
+                <tr>
+                  <td><strong>行内代码</strong></td>
+                  <td><code>mark</code> 加等宽底色 + <code>replace</code> 藏反引号</td>
+                </tr>
+                <tr>
+                  <td><strong>代码块</strong></td>
+                  <td><code>replace(widget)</code> 把整块换成带高亮的组件，光标进入露出围栏源码</td>
+                </tr>
+                <tr>
+                  <td><strong>表格</strong></td>
+                  <td><code>replace(widget)</code> 整块换成真表格</td>
+                </tr>
+                <tr>
+                  <td><strong>任务列表</strong></td>
+                  <td><code>replace(widget)</code> 把 <code>[ ]</code> 换成可点击复选框</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>新手容易踩的点</h3>
+          <ul>
+            <li><strong>装饰不改变文档：</strong>不要用 DOM 的 <code>innerHTML</code> 去改编辑器内容，一切通过 Decoration 完成；</li>
+            <li><strong>每次重算都是「全量重造」：</strong>初学阶段这样最不容易出错，性能问题以后再优化；</li>
+            <li><strong>只遍历可见区域</strong>（<code>visibleRanges</code>），大文件滚动时才不会卡；</li>
+            <li><strong>ViewPlugin 和 StateField 怎么选：</strong>装饰只跟「显示」有关，用 ViewPlugin 就够了；StateField 更适合需要长期保存状态的功能，现在不用管它。</li>
+          </ul>
+          <div class="callout callout--blue">
+            <p>
+              <strong>小检查：</strong>如果光标正好在标题那一行，<code>buildDecorations</code> 应该生成那条隐藏 <code>##</code> 的 <code>replace</code> 吗？——答案是不生成，判断之后跳过。
+            </p>
+          </div>
+        </section>
+
         <!-- 元素对号入座 -->
         <section id="mapping">
           <h2 class="section-title">元素对号入座</h2>
@@ -1064,18 +1253,19 @@ onUnmounted(() =&gt; view?.destroy())
         <section id="progress">
           <h2 class="section-title">进度与待办</h2>
           <div class="card">
-            <p><strong>已学（概念与接入）</strong></p>
+            <p><strong>已学（概念、接入与装饰机制）</strong></p>
             <ul class="checklist">
               <li>CodeMirror 6 是什么、Live Preview 的目标与叫法</li>
               <li>EditorState / Transaction / EditorView 三大角色与一次按键的旅程</li>
               <li>扩展体系与能力边界（黄金矿工装 mod 的类比）</li>
               <li>白话三步：看懂 → 打扮 → 响应，以及各 Markdown 元素的做法</li>
               <li>CodeMirror 6 是一组 npm 包：包结构、安装方式、在 Vue 中 import 与挂载</li>
+              <li>装饰怎么挂上去：ViewPlugin 每次更新检查三个信号重算装饰清单；装饰只改显示不改文本</li>
             </ul>
             <p style="margin-top: 14px"><strong>接下来（动手阶段）</strong></p>
             <ul class="checklist">
-              <li class="todo">从 v1.1.0 切开发分支 feat/v2，安装 CodeMirror 6 相关依赖</li>
-              <li class="todo">最小 Demo：先把编辑区换成能打字的 CodeMirror 6（先不接渲染逻辑）</li>
+              <li>从 v1.1.0 切开发分支 feat/v2，安装 CodeMirror 6 相关依赖</li>
+              <li>最小 Demo：先把编辑区换成能打字的 CodeMirror 6（先不接渲染逻辑）</li>
               <li class="todo">基础排版：标题、加粗、斜体、行内代码、引用、列表、链接的渲染与聚焦显源</li>
               <li class="todo">代码块：带背景 / 语言标签 / 高亮的组件，光标进入露出围栏</li>
               <li class="todo">表格：GFM 识别 + 渲染成表格，光标进入显示源码</li>
@@ -1137,7 +1327,15 @@ onUnmounted(() =&gt; view?.destroy())
             </div>
             <div class="term">
               <dt>ViewPlugin</dt>
-              <dd>视图侧插件，根据文档或光标变化重新计算装饰集合。</dd>
+              <dd>视图侧插件：每次界面更新都会调用 update(update)，我们检查文档 / 光标 / 视口是否变化，变了就重算装饰清单。</dd>
+            </div>
+            <div class="term">
+              <dt>装饰清单（DecorationSet）</dt>
+              <dd>一份按位置排好序的装饰集合，ViewPlugin 通过 decorations 字段交给 CodeMirror 显示。</dd>
+            </div>
+            <div class="term">
+              <dt>HeaderMark</dt>
+              <dd>语法树里代表标题符号（如 ##）的节点，用来确定要隐藏的符号范围。</dd>
             </div>
             <div class="term">
               <dt>聚焦显源</dt>
